@@ -27,7 +27,9 @@ const dateLabel = (text: string | null) => {
 const shortDate = (text: string | null) => (text ? `${text.slice(8, 10)}/${text.slice(5, 7)}` : '');
 const errorText = (exc: unknown) => (exc instanceof NetworkError ? 'Sem rede. Tente quando houver ligação.' : exc instanceof ApiError ? exc.message : 'Não foi possível concluir.');
 
-type Target = { kind: 'recibo' | 'contrato'; id: string; title: string };
+type Target = { kind: 'recibo' | 'contrato'; id: string; title: string; label: string };
+// O texto vem do tipo do documento (um contrato anexado também passa por «por_assinar»); `kind` só escolhe a rota da API.
+const docLabel = (tipo?: string) => (tipo === 'contrato' ? 'Contrato' : 'Recibo');
 type View_ = { name: 'list' } | { name: 'sign'; target: Target } | { name: 'view'; id: string; title: string; file: string };
 
 interface Props {
@@ -65,7 +67,7 @@ export function DocumentsScreen({ token, me, avatar, openContract, onContractClo
 
   // Notificação «Assinar» de um contrato abre-o diretamente.
   useEffect(() => {
-    if (openContract) setView({ name: 'sign', target: { kind: 'contrato', id: openContract, title: 'Contrato de trabalho' } });
+    if (openContract) setView({ name: 'sign', target: { kind: 'contrato', id: openContract, title: 'Contrato de trabalho', label: 'Contrato' } });
   }, [openContract]);
 
   if (view.name === 'sign') {
@@ -73,7 +75,7 @@ export function DocumentsScreen({ token, me, avatar, openContract, onContractClo
       <>
         <SignFlow token={token} me={me} avatar={avatar} target={view.target} onAuthError={onAuthError}
           onBack={() => { setView({ name: 'list' }); onContractClosed(); }}
-          onSigned={(text) => { setView({ name: 'list' }); onContractClosed(); setResult({ tone: 'ok', title: `${view.target.kind === 'recibo' ? 'Recibo' : 'Contrato'} assinado`, text, botao: 'Ver em Documentos' }); load(); }} />
+          onSigned={(text) => { setView({ name: 'list' }); onContractClosed(); setResult({ tone: 'ok', title: `${view.target.label} assinado`, text, botao: 'Ver em Documentos' }); load(); }} />
         <ResultSheet resultado={result} onClose={() => setResult(null)} />
       </>
     );
@@ -107,8 +109,8 @@ export function DocumentsScreen({ token, me, avatar, openContract, onContractClo
           <View>
             <Text style={sectionStyle}>Por assinar</Text>
             {pending.map((item, index) => (
-              <Line key={item.id} zebra={index % 2 === 1} title={item.titulo} sub={`${item.kind === 'recibo' ? 'Recibo' : 'Contrato'}${item.criado_em ? ` · ${shortDate(item.criado_em)}` : ''}`}
-                right={<Pill label="Por assinar" />} onPress={() => setView({ name: 'sign', target: { kind: item.kind, id: item.id, title: item.titulo } })} />
+              <Line key={item.id} zebra={index % 2 === 1} title={item.titulo} sub={`${docLabel(item.tipo)}${item.criado_em ? ` · ${shortDate(item.criado_em)}` : ''}`}
+                right={<Pill label="Por assinar" />} onPress={() => setView({ name: 'sign', target: { kind: item.kind, id: item.id, title: item.titulo, label: docLabel(item.tipo) } })} />
             ))}
           </View>
         ) : null}
@@ -280,7 +282,7 @@ function SignFlow({ token, me, avatar, target, onBack, onSigned, onAuthError }: 
     }
   }
 
-  const noun = target.kind === 'recibo' ? 'recibo' : 'contrato';
+  const noun = target.label.toLowerCase();
   if (step === 'code') {
     return (
       <Screen title="Confirmar" avatar={avatar} onBack={() => setStep('read')}
