@@ -56,11 +56,10 @@ export const HandTouchIcon = ({ size, color }: { size: number; color: string }) 
   </Svg>
 );
 
-/** Entrada: seta branca dentro de disco azul (a seta branca sozinha perde-se no cartão branco). */
+/** Entrada: seta azul, sem fundo (pedido do Jhonatan, 11/12: sem o disco escuro atrás). */
 export const EntryArrowIcon = ({ size }: { size: number }) => (
   <Svg width={size} height={size} viewBox="0 0 28 28" fill="none">
-    <Circle cx={14} cy={14} r={14} fill={look.blue} />
-    <Path d="M6.71429 1L11 5.28571L6.71429 9.57143M11 5.28571L1 5.28571" stroke="#FFFFFF" strokeWidth={2}
+    <Path d="M6.71429 1L11 5.28571L6.71429 9.57143M11 5.28571L1 5.28571" stroke={look.blue} strokeWidth={2}
       strokeLinecap="round" strokeLinejoin="round" transform="translate(8 8.5)" />
   </Svg>
 );
