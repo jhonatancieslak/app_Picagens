@@ -3,7 +3,7 @@
 // (sempre no mesmo sítio, acima da barra de baixo), botões de 50 px, cartões, separador em pílula, pílulas de estado,
 // caixa de aviso, campo, caixa de confirmação e calendário mensal (domingo primeiro). Um ecrã só junta estas peças.
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, RefreshControl, ScrollView, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts } from '../../theme';
@@ -257,6 +257,54 @@ export function FieldBox({ label, value, placeholder, active, error, onPress, st
   const box: ViewStyle = { backgroundColor: look.card, borderRadius: shape.field, borderWidth: active || error ? 2 : 1, borderColor: error ? look.red : active ? look.blue : look.border, paddingVertical: 10, paddingHorizontal: 12, gap: 1 };
   if (!onPress) return <View style={[box, style]}>{content}</View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value || placeholder || ''}`} onPress={onPress} style={[box, style]}>{content}</Pressable>;
+}
+
+/** Hora escolhida em botões (horas e minutos de 5 em 5), sem teclado: evita erros de formato (pedido do Jhonatan, 11/12). */
+const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'));
+const MINUTES = Array.from({ length: 12 }, (_, index) => String(index * 5).padStart(2, '0'));
+
+function TimeChip({ text, selected, onPress }: { text: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={text} onPress={onPress}
+      style={{ width: 58, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? look.navy : look.card, borderWidth: 1, borderColor: selected ? look.navy : look.border }}>
+      <Text style={{ fontFamily: selected ? fonts.bodyBold : fonts.body, fontSize: 16, color: selected ? '#FFFFFF' : look.ink }}>{text}</Text>
+    </Pressable>
+  );
+}
+
+export function TimeField({ label, value, onChange, disabled }: { label: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [hour, setHour] = useState(value ? value.slice(0, 2) : '08');
+  const [minute, setMinute] = useState(value ? value.slice(3, 5) : '00');
+  const openPicker = () => {
+    setHour(value ? value.slice(0, 2) : '08');
+    setMinute(value ? value.slice(3, 5) : '00');
+    setOpen(true);
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.ink3 }}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value || 'escolher a hora'}`} disabled={disabled} onPress={openPicker}
+        style={{ minHeight: 52, justifyContent: 'center', paddingHorizontal: 14, borderRadius: shape.field, borderWidth: 1, borderColor: look.border, backgroundColor: look.card, opacity: disabled ? 0.6 : 1 }}>
+        <Text style={{ fontFamily: value ? fonts.bodyBold : fonts.body, fontSize: 20, color: value ? look.ink : look.ink3 }}>{value || 'Escolher a hora'}</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable accessibilityLabel="Fechar" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+        <View style={{ backgroundColor: look.page, padding: 20, paddingBottom: 32, borderTopLeftRadius: 20, borderTopRightRadius: 20, gap: 12 }}>
+          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: look.ink }}>{label}</Text>
+          <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.ink3 }}>Hora</Text>
+          <ScrollView style={{ maxHeight: 200 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {HOURS.map((item) => <TimeChip key={item} text={item} selected={item === hour} onPress={() => setHour(item)} />)}
+          </ScrollView>
+          <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.ink3 }}>Minutos</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {MINUTES.map((item) => <TimeChip key={item} text={item} selected={item === minute} onPress={() => setMinute(item)} />)}
+          </View>
+          <AppButton title={`Escolher ${hour}:${minute}`} onPress={() => { onChange(`${hour}:${minute}`); setOpen(false); }} />
+        </View>
+      </Modal>
+    </View>
+  );
 }
 
 export function TextField({ label, ...input }: TextInputProps & { label: string }) {

@@ -16,7 +16,7 @@ import {
 import { textoAusenciaChefe } from '../screens/chefeUi';
 import { dayChip, fromIso, periodText, shortDate } from './dates';
 import {
-  AppButton, Card, Chevron, CodeCells, ErrorLine, InfoBox, Initials, KeyPad, ListRow, Loading, Muted, PillTone, ResultHero, Screen, Segmented, StatusPill, TextField, applyKey,
+  AppButton, Card, Chevron, CodeCells, ErrorLine, InfoBox, Initials, KeyPad, ListRow, Loading, Muted, PillTone, ResultHero, Screen, Segmented, StatusPill, TextField, TimeField, applyKey,
 } from './kit';
 import { look, shape } from './look';
 import { OpinionAvailability, opinionAvailability } from './rules';
@@ -654,7 +654,7 @@ export function EditPunchScreen({ ctx, team, punch, onBack, onDone }: { ctx: Tea
       </Card>
       <Muted>Tipo de picagem</Muted>
       <Segmented inset={false} options={[{ value: 'entrada', label: 'Entrada' }, { value: 'saida', label: 'Saída' }]} value={type} onChange={setType} />
-      <TextField label="Hora da picagem" value={time} onChangeText={setTime} placeholder="08:00" keyboardType="numbers-and-punctuation" maxLength={5} editable={allowed} />
+      <TimeField label="Hora da picagem" value={time} onChange={setTime} disabled={!allowed} />
       <TextField label="Motivo da alteração (obrigatório)" value={reason} onChangeText={setReason} placeholder="Ex.: esqueceu-se de picar na obra, entrada às 08:00 confirmada" maxLength={300} multiline editable={allowed} />
       <Muted>A alteração fica registada com o seu nome e a hora em que a fez. A hora original fica visível no histórico e não se apaga. O colaborador recebe o aviso «As suas horas foram ajustadas».</Muted>
       <ErrorLine>{error}</ErrorLine>

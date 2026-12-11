@@ -13,7 +13,7 @@ import { sickLeavePhotoBase64 } from '../photo';
 import { dayChip, fromIso, isoDate, periodText } from './dates';
 import { CalendarOffIcon, HistoryIcon, ListIcon, MedicalIcon, PenClockIcon, SunIcon } from './icons';
 import {
-  AppButton, Card, ErrorLine, FieldBox, IconBase, InfoBox, ListRow, Loading, MonthCalendar, Muted, PillTone, ResultHero, Screen, Segmented, StatusPill, TextField,
+  AppButton, Card, ErrorLine, FieldBox, IconBase, InfoBox, ListRow, Loading, MonthCalendar, Muted, PillTone, ResultHero, Screen, Segmented, StatusPill, TextField, TimeField,
 } from './kit';
 import { look } from './look';
 
@@ -368,7 +368,7 @@ export function CorrectionScreen({ token, onBack, onAuthError }: { token: string
         mark={(iso) => (iso === day ? 'selected' : null)} disabledDay={(iso) => iso > isoDate(today)} onDay={setDay} />
       <Muted>Tipo de picagem</Muted>
       <Segmented inset={false} options={[{ value: 'entrada', label: 'Entrada' }, { value: 'saida', label: 'Saída' }]} value={type} onChange={setType} />
-      <TextField label="Hora certa" value={time} onChangeText={setTime} placeholder="18:00" keyboardType="numbers-and-punctuation" maxLength={5} />
+      <TimeField label="Hora certa" value={time} onChange={setTime} />
       <TextField label="Motivo" value={reason} onChangeText={setReason} placeholder="Ex.: esqueci-me de picar a saída" maxLength={300} multiline />
       <ErrorLine>{error}</ErrorLine>
     </Screen>
