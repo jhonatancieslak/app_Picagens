@@ -55,7 +55,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   const [confirming, setConfirming] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [result, setResult] = useState<ResultadoPicar | null>(null);
-  const { place, fix, fixProblem, address, busy, blocked, locate, punch } = usePunch({ token, me, online, onQueued, onSent: onRefresh, onAuthError });
+  const { place, placeUnavailable, fix, fixProblem, address, busy, blocked, locate, punch } = usePunch({ token, me, online, onQueued, onSent: onRefresh, onAuthError });
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
@@ -91,10 +91,12 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
     : fixProblem ? FIX_ERROR_MESSAGES[fixProblem]
     : place?.dentro === true ? `No local de trabalho${place.distancia !== undefined ? ` · a ${distanceLabel(place.distancia)}` : ''}`
     : place?.dentro === false ? `Fora do local · a ${distanceLabel(place.distancia ?? 0)}`
+    : !online || placeUnavailable ? 'Sem ligação para confirmar o local'
     : 'A confirmar a sua posição…';
   const sheetWhere = locationOff || fixProblem ? 'sem localização'
     : place?.dentro === true ? `no local${place.distancia !== undefined ? `, a ${distanceLabel(place.distancia)}` : ''}`
-    : place?.dentro === false ? `fora do local, a ${distanceLabel(place.distancia ?? 0)}` : 'a confirmar a posição';
+    : place?.dentro === false ? `fora do local, a ${distanceLabel(place.distancia ?? 0)}`
+    : !online || placeUnavailable ? 'sem ligação para confirmar o local' : 'a confirmar a posição';
   const chefe = Boolean(me.chefe?.equipas.length);
   const unseen = refused.filter((item) => !item.vista);
 

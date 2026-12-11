@@ -54,6 +54,8 @@ export function usePunch({ token, me, online, onQueued, onSent, onAuthError }: {
   token: string; me: Me; online: boolean; onQueued: () => void; onSent: () => Promise<void> | void; onAuthError: (error: unknown) => boolean;
 }) {
   const [place, setPlace] = useState<PlaceCheck | null>(null);
+  // Verdadeiro quando o servidor não respondeu a tempo ou não há ligação: o Início diz isso em vez de ficar a «confirmar».
+  const [placeUnavailable, setPlaceUnavailable] = useState(false);
   const [fix, setFix] = useState<Fix | null>(null);
   const [fixProblem, setFixProblem] = useState<FixProblem>('');
   const [address, setAddress] = useState<string | null>(null);
@@ -74,9 +76,13 @@ export function usePunch({ token, me, online, onQueued, onSent, onAuthError }: {
     try {
       const check = await employeeApi.checkPlace(token, next.lat, next.lon);
       // Só a resposta da posição mais recente conta (uma posição rápida antiga não pode sobrepor a precisa).
-      if (lastCheck.current?.fix === next) setPlace(check);
+      if (lastCheck.current?.fix === next) {
+        setPlace(check);
+        setPlaceUnavailable(false);
+      }
     } catch (error) {
       onAuthError(error);
+      if (lastCheck.current?.fix === next) setPlaceUnavailable(true);
     }
   }, [online, token, onAuthError]);
 
@@ -162,5 +168,5 @@ export function usePunch({ token, me, online, onQueued, onSent, onAuthError }: {
     }
   }, [busy, fix, me.colaborador.id, online, token, onQueued, onSent, onAuthError]);
 
-  return { place, fix, fixProblem, address, busy, blocked, locate, punch };
+  return { place, placeUnavailable, fix, fixProblem, address, busy, blocked, locate, punch };
 }
