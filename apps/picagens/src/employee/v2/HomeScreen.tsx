@@ -12,7 +12,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
 import { fonts } from '../../theme';
-import { Dashboard, Me } from '../api';
+import { Dashboard, Me, ScheduleDay, employeeApi } from '../api';
 import { FIX_ERROR_MESSAGES } from '../location';
 import { PlaceMap, distanceLabel } from '../PlaceMap';
 import { RefusedPunch } from '../queue';
@@ -55,6 +55,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   const [confirming, setConfirming] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [result, setResult] = useState<ResultadoPicar | null>(null);
+  const [todaySchedule, setTodaySchedule] = useState<ScheduleDay | null>(null);
   const { place, placeUnavailable, fix, fixProblem, address, busy, blocked, locate, punch } = usePunch({ token, me, online, onQueued, onSent: onRefresh, onAuthError });
 
   useEffect(() => {
@@ -73,6 +74,15 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   // Pulso de sinalização: só quando o próximo passo é «Picar entrada» e o botão está ativo.
   const pulseActive = mode === 'entrada' && !blocked && !busy;
   const pulse = useRef(new Animated.Value(0)).current;
+  // Recarrega a jornada de hoje ao atualizar o painel (depois de picar, o dia pode ter mudado).
+  useEffect(() => {
+    let ativo = true;
+    employeeApi.schedule(token)
+      .then((week) => { if (ativo) setTodaySchedule(week.semana.dias.find((day) => day.hoje) ?? null); })
+      .catch(() => { if (ativo) setTodaySchedule(null); });
+    return () => { ativo = false; };
+  }, [token, dashboard]);
+
   useEffect(() => {
     if (!pulseActive) return undefined;
     pulse.setValue(0);
@@ -83,8 +93,9 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   const punches = dashboard?.picagens_hoje ?? [];
   const { entrada, saida } = dayEntryExit(punches);
   const today = dashboard?.semana?.dias.find((day) => day.hoje);
-  const meta = dashboard?.semana?.meta_altura ?? null;
-  const progress = today && meta ? Math.min(today.altura / meta, 1) : 0;
+  // Anel: horas de hoje contra a jornada planeada de hoje (horário do próprio, GET /horario). Dia sem trabalho = anel vazio.
+  const plannedMinutes = todaySchedule?.tipo === 'trabalho' ? todaySchedule.minutos : 0;
+  const progress = today && plannedMinutes > 0 ? Math.min(today.minutos / plannedMinutes, 1) : 0;
   const locationOff = fixProblem === 'denied' || fixProblem === 'disabled';
   const placeName = place?.local ?? me.local ?? 'Local de trabalho';
   const placeStatus = locationOff ? 'Sem localização · sem raio'
