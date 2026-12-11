@@ -230,7 +230,7 @@ export function LoginScreen({ link, onSession, onKiosk }: Props) {
     const titles = { forgot: 'Esqueci-me do PIN', forgotCode: 'Veja o seu email', newPin: 'O seu PIN novo' } as const;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <Header variante="faixaLogo" subtitle="" title={titles[step]} onVoltar={step === 'forgot' ? () => go('credentials') : step === 'forgotCode' ? () => go('forgot') : undefined} />
+        <Header variante="entrada" subtitle="" title={titles[step]} onVoltar={step === 'forgot' ? () => go('credentials') : step === 'forgotCode' ? () => go('forgot') : undefined} />
         <FadeIn deps={step}>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: 20, paddingTop: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
             {step === 'forgot' ? (
@@ -291,7 +291,7 @@ export function LoginScreen({ link, onSession, onKiosk }: Props) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header variante="faixaLogo" subtitle="" title={titles[faixaStep]} onVoltar={back[faixaStep]} />
+      <Header variante="entrada" subtitle="" title={titles[faixaStep]} onVoltar={back[faixaStep]} />
       {corner}
       <FadeIn deps={step}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: 20, paddingTop: 16, gap: 14 }} keyboardShouldPersistTaps="handled">

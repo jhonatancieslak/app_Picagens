@@ -93,7 +93,7 @@ export function EsqueciPinScreen({ token, me, onBack, onAuthError, onSession }: 
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Header variante="faixaLogo" subtitle="" title={TITLES[step]} onVoltar={step === 'shown' ? undefined : step === 'code' ? () => setStep('email') : onBack}
+      <Header variante="entrada" subtitle="" title={TITLES[step]} onVoltar={step === 'shown' ? undefined : step === 'code' ? () => setStep('email') : onBack}
         right={<Avatar name={me.colaborador.nome} count={0} size={36} />} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
         {step === 'email' ? (

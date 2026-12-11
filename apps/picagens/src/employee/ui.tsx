@@ -280,14 +280,14 @@ export function BarraRodape({ children, aboveMenu }: { children: ReactNode; abov
 
 /** Cabeçalho dos separadores (".hd"): logótipo (Hoje) ou ícone, subtítulo, título grande e saudação. */
 /** Cabeçalho único do app. `variante='faixa'` = faixa azul-escura do artboard do chefe (24/11), com botão de voltar. */
-export function Header({ subtitle, title, right, wordmark, greeting, variante, onVoltar }: { subtitle: string; title: string; right?: ReactNode; wordmark?: boolean; greeting?: ReactNode; variante?: 'faixa' | 'faixaLogo'; onVoltar?: () => void }) {
+export function Header({ subtitle, title, right, wordmark, greeting, variante, onVoltar }: { subtitle: string; title: string; right?: ReactNode; wordmark?: boolean; greeting?: ReactNode; variante?: 'faixa' | 'faixaLogo' | 'entrada'; onVoltar?: () => void }) {
   const insets = useSafeAreaInsets();
-  if (variante === 'faixaLogo') {
-    // Entrada e «Esqueci o PIN» (artboards p2311-abertura e p2311-esqueci-pin, 25/11): logótipo no topo, voltar e título na mesma linha.
+  if (variante === 'faixaLogo' || variante === 'entrada') {
+    // Ecrãs com sessão (11/12, pedido do Jhonatan): sem logótipo, avatar à direita. Só a entrada e «Esqueci o PIN» (artboards p2311-abertura e p2311-esqueci-pin, 25/11) mantêm o logótipo no topo.
     return (
       <View style={{ backgroundColor: colors.surface, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Logo height={26} />
+          {variante === 'entrada' ? <Logo height={26} /> : <View />}
           {right}
         </View>
         <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
