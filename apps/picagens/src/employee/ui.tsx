@@ -132,13 +132,13 @@ export function BackLink({ label, onPress }: { label: string; onPress: () => voi
 export function Section({ title, right, count }: { title: string; right?: string; count?: number }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginHorizontal: 2, marginBottom: -4 }}>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink3, letterSpacing: 0.7, textTransform: 'uppercase' }}>{title}</Text>
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink3 }}>{title}</Text>
       {count ? (
         <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: '#fff' }}>{count}</Text>
         </View>
       ) : right ? (
-        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink3, letterSpacing: 0.7, textTransform: 'uppercase' }}>{right}</Text>
+        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink3 }}>{right}</Text>
       ) : null}
     </View>
   );

@@ -23,7 +23,7 @@ export function BottomNav({ active, onChange, badges }: { active: MainTab; onCha
       style={{
         position: 'absolute', left: nav.side, right: nav.side, bottom: nav.bottom + insets.bottom, zIndex: 30, height: nav.height,
         borderRadius: 999, backgroundColor: look.navy, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8,
-        shadowColor: look.navy, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 10,
+        shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 10,
       }}>
       {TABS.map(({ key, label, Icon }) => {
         const selected = key === active;
