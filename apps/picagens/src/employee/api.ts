@@ -3,6 +3,7 @@
 import { EMPLOYEE_API_URL, UPLOAD_TIMEOUT_MS } from '../config';
 import { createClient } from '../http';
 import type { LicenseState } from '../kiosk/api';
+import type { ServerBadges } from './v2/rules';
 
 export type PunchType = 'entrada' | 'saida' | 'pausa_inicio' | 'pausa_fim';
 
@@ -149,6 +150,8 @@ export interface Dashboard {
   avisos_total: number;
   picagens_hoje: DayPunch[];
   mensagens_nao_lidas?: number;
+  /** Badges por item (servidor ≥ doc 279); em falta, as badges ficam a 0 (v2/rules.ts itemBadges). */
+  badges?: ServerBadges;
 }
 
 export interface PlaceCheck {

@@ -21,7 +21,7 @@ import {
 import { HistoryScreen } from './HistoryScreen';
 import { HomeScreen } from './HomeScreen';
 import { look } from './look';
-import { resolveTeam } from './rules';
+import { itemBadges, resolveTeam } from './rules';
 import { PanelScreen, PanelTarget } from './PanelScreen';
 import { AbsenceRequestScreen, ChangesScreen, CorrectionScreen, RequestsListScreen, SickLeaveScreen, VacationRequestScreen } from './RequestScreens';
 import {
@@ -176,12 +176,14 @@ export function AppShell(props: Props) {
     }
   }
 
+  // Badges por item (doc 279): cada cartão recebe a sua; o menu de baixo é a soma dos itens de cada separador.
+  const badges = itemBadges(dashboard?.badges);
   let content: ReactNode;
   if (top) content = renderRoute(top);
   else if (tab === 'painel') {
-    content = <PanelScreen chefe={chefe} badges={{ mensagens: dashboard?.mensagens_nao_lidas ?? 0 }} onOpen={(target) => push({ name: 'panel', target })} onLogout={confirmLogout} />;
+    content = <PanelScreen chefe={chefe} badges={badges.tiles} onOpen={(target) => push({ name: 'panel', target })} onLogout={confirmLogout} />;
   } else if (tab === 'historico') {
-    content = <HistoryScreen token={token} refused={refused} onConfirmRecords={() => push({ name: 'vistos' })} onAuthError={onAuthError} />;
+    content = <HistoryScreen token={token} refused={refused} pendingPeriods={badges.historyPeriods} onConfirmRecords={() => push({ name: 'vistos' })} onAuthError={onAuthError} />;
   } else {
     content = (
       <HomeScreen token={token} me={me} dashboard={dashboard} online={props.online} pending={pending} photo={photo} refused={refused}
@@ -199,7 +201,7 @@ export function AppShell(props: Props) {
       </View>
       {props.banner}
       <BottomNav active={tab} onChange={changeTab}
-        badges={{ painel: dashboard?.notificacoes_por_resolver ?? 0, historico: dashboard?.vistos_por_confirmar ?? 0 }} />
+        badges={badges.nav} />
     </View>
   );
 }

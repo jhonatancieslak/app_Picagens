@@ -45,3 +45,40 @@ export function opinionAvailability(source: OpinionSource, canDecide: boolean): 
   if (canDecide) return { allowed: false, reason: OPINION_REASON.canDecide };
   return { allowed: true, reason: '' };
 }
+
+// ── Badges por item (doc 279 do servidor, regra do Jhonatan de 11/12) ──
+
+/** `badges` do `GET /painel` (servidor ≥ doc 279). Cada chave é um tipo de item por resolver; chave em falta = 0. */
+export interface ServerBadges {
+  documentos_por_assinar?: number;
+  contratos_por_assinar?: number;
+  saida_em_falta?: number;
+  registos_por_confirmar?: number;
+  mensagens?: number;
+  periodos_por_confirmar?: number;
+}
+
+/** Cartões do Painel que levam badge (o mesmo nome do destino em PanelScreen). */
+export type BadgeTile = 'assinar' | 'correcoes' | 'mensagens';
+
+export interface ItemBadges {
+  tiles: Record<BadgeTile, number>;
+  /** Badge do item «períodos por confirmar» no Histórico. */
+  historyPeriods: number;
+  /** Badges do menu de baixo: sempre a soma dos itens do separador, nunca outra conta. */
+  nav: { painel: number; historico: number };
+}
+
+const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+
+/** Onde cada contagem do servidor aparece. «Assinar documentos» lista documentos e contratos por assinar, por isso junta
+ *  os dois; a saída em falta pede-se em «Correções». Os registos por confirmar vivem no Histórico (períodos). */
+export function itemBadges(badges: ServerBadges | null | undefined): ItemBadges {
+  const tiles = {
+    assinar: count(badges?.documentos_por_assinar) + count(badges?.contratos_por_assinar),
+    correcoes: count(badges?.saida_em_falta),
+    mensagens: count(badges?.mensagens),
+  };
+  const historyPeriods = count(badges?.periodos_por_confirmar);
+  return { tiles, historyPeriods, nav: { painel: tiles.assinar + tiles.correcoes + tiles.mensagens, historico: historyPeriods } };
+}

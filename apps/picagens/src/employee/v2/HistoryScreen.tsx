@@ -16,8 +16,11 @@ import { punchLabel } from './usePunch';
 
 const errorText = (exc: unknown) => (exc instanceof NetworkError ? 'Sem rede. Mostramos o histórico quando houver ligação.' : exc instanceof ApiError ? exc.message : 'Não foi possível carregar.');
 
-export function HistoryScreen({ token, refused, onConfirmRecords, onAuthError }: {
-  token: string; refused: RefusedPunch[]; onConfirmRecords: () => void; onAuthError: (error: unknown) => boolean;
+export function HistoryScreen({ token, refused, pendingPeriods, onConfirmRecords, onAuthError }: {
+  token: string; refused: RefusedPunch[];
+  /** Badge do item «por confirmar» (doc 279: `badges.periodos_por_confirmar` do /painel, o mesmo número do menu de baixo). */
+  pendingPeriods: number;
+  onConfirmRecords: () => void; onAuthError: (error: unknown) => boolean;
 }) {
   const today = new Date();
   const [month, setMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
@@ -46,13 +49,22 @@ export function HistoryScreen({ token, refused, onConfirmRecords, onAuthError }:
   const firstEntry = entries.find((p) => p.tipo === 'entrada')?.hora ?? null;
   const lastExit = [...entries].reverse().find((p) => p.tipo === 'saida')?.hora ?? null;
   const selectedDate = fromIso(selected);
-  const pendingVistos = data?.vistos_pendentes.length ?? 0;
+  // A lista de /registos também conta os períodos alterados depois do visto; a badge é a do /painel (igual ao menu).
+  const pendingVistos = Math.max(data?.vistos_pendentes.length ?? 0, pendingPeriods);
 
   return (
     <Screen title="Histórico" refreshing={loading && Boolean(data)} onRefresh={load}>
       {pendingVistos ? (
-        <InfoBox tone="warn" title={pendingVistos === 1 ? '1 período por confirmar' : `${pendingVistos} períodos por confirmar`}
-          text="Confirme os seus registos (visto do trabalhador). Toque para ver." onPress={onConfirmRecords} />
+        <View>
+          <InfoBox tone="warn" title={pendingVistos === 1 ? '1 período por confirmar' : `${pendingVistos} períodos por confirmar`}
+            text="Confirme os seus registos (visto do trabalhador). Toque para ver." onPress={onConfirmRecords} />
+          {pendingPeriods ? (
+            <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+              style={{ position: 'absolute', top: -6, right: -6, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: look.red, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 10.5, color: '#fff' }}>{pendingPeriods}</Text>
+            </View>
+          ) : null}
+        </View>
       ) : null}
       <MonthCalendar year={month.year} month={month.month}
         onMove={(delta) => setMonth(({ year, month: m }) => { const next = new Date(year, m + delta, 1); return { year: next.getFullYear(), month: next.getMonth() }; })}

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { OPINION_REASON, logoutBlockedText, opinionAvailability, ownsQueuedPunch, resolveTeam } from './rules';
+import { OPINION_REASON, itemBadges, logoutBlockedText, opinionAvailability, ownsQueuedPunch, resolveTeam } from './rules';
 
 describe('terminar sessão com picagens por enviar', () => {
   it('deixa sair com a fila vazia', () => {
@@ -74,5 +74,22 @@ describe('parecer do chefe', () => {
 
   it('correções de picagem: sem parecer', () => {
     assert.deepEqual(opinionAvailability('correcao', false), { allowed: false, reason: OPINION_REASON.correction });
+  });
+});
+
+describe('badges por item', () => {
+  it('sem badges do servidor (servidor antigo) fica tudo a 0', () => {
+    assert.deepEqual(itemBadges(undefined), { tiles: { assinar: 0, correcoes: 0, mensagens: 0 }, historyPeriods: 0, nav: { painel: 0, historico: 0 } });
+  });
+
+  it('põe cada contagem no cartão certo e o menu é a soma', () => {
+    const result = itemBadges({ documentos_por_assinar: 2, contratos_por_assinar: 1, saida_em_falta: 1, registos_por_confirmar: 1, mensagens: 3, periodos_por_confirmar: 2 });
+    assert.deepEqual(result.tiles, { assinar: 3, correcoes: 1, mensagens: 3 });
+    assert.equal(result.historyPeriods, 2);
+    assert.deepEqual(result.nav, { painel: 7, historico: 2 });
+  });
+
+  it('ignora valores inválidos ou negativos', () => {
+    assert.deepEqual(itemBadges({ mensagens: -1, saida_em_falta: Number.NaN }).nav, { painel: 0, historico: 0 });
   });
 });
