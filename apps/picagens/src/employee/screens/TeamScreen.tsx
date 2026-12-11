@@ -11,8 +11,9 @@ import { ApiError, NetworkError } from '../../http';
 import { ListaSkeleton } from '../../components/Skeleton';
 import { colors, fonts } from '../../theme';
 import {
-  MemberState, MissingType, OpinionSense, TeamCorrection, TeamMap, TeamMapWeek, TeamMapYear, TeamMissing, TeamPunches, TeamRef, TeamRequests, TeamToday, teamApi,
+  MemberState, MissingType, OpinionSense, TeamCorrection, TeamMap, TeamMapWeek, TeamMapYear, TeamMissing, TeamPunches, TeamRef, TeamRequests, TeamRequestType, TeamToday, teamApi,
 } from '../api';
+import { textoAusenciaChefe } from './chefeUi';
 import { Button, Card, Chip, ChipTone, ErrorText, Field, Header, Muted, NumPad, OtpCells, Row, ToastMessage, applyKey } from '../ui';
 import { TeamAlertsScreen } from './TeamAlertsScreen';
 import { TeamCollaboratorScreen } from './TeamCollaboratorScreen';
@@ -43,17 +44,20 @@ const CORRECTION_STATE: Record<string, { tone: ChipTone; label: string }> = {
   rejeitada: { tone: 'danger', label: 'Rejeitada' },
 };
 
-/** Cores do mapa (protótipo v7): picou verde, falta âmbar, correção azul, férias/baixa roxo, feriado/folga cinza. */
+/** Cores do mapa (protótipo v7): picou verde, falta âmbar, correção azul, férias roxo, ausência ciano, feriado/folga cinza.
+ * O chefe nunca vê baixa: ausência é «A» (regra de 11/12); o «B» de servidores antigos mostra-se como «A». */
 const MAP_CELL: Record<string, { bg: string; fg: string }> = {
   P: { bg: colors.okSoft, fg: colors.ok },
   X: { bg: colors.warnSoft, fg: colors.warnInk },
   C: { bg: colors.actionSoft, fg: colors.action },
   F: { bg: colors.holSoft, fg: colors.hol },
-  B: { bg: colors.holSoft, fg: colors.hol },
+  A: { bg: colors.infoSoft, fg: colors.info },
   H: { bg: '#EEF1F5', fg: colors.ink3 },
   '-': { bg: '#EEF1F5', fg: colors.ink3 },
 };
-const MAP_LEGEND: [string, string][] = [['P', 'picou'], ['X', 'falta'], ['C', 'correção'], ['F', 'férias'], ['B', 'baixa'], ['H', 'feriado'], ['-', 'folga']];
+/** «B» (baixa) de um servidor antigo passa a «A»: o chefe nunca vê baixa. */
+const mapCode = (code: string | null) => (code === 'B' ? 'A' : code);
+const MAP_LEGEND: [string, string][] = [['P', 'picou'], ['X', 'falta'], ['C', 'correção'], ['F', 'férias'], ['A', 'ausência'], ['H', 'feriado'], ['-', 'folga']];
 
 type Tab = 'today' | 'punches' | 'missing' | 'requests' | 'map';
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -213,7 +217,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
     setMonth({ ano, mes });
   };
 
-  const giveOpinion = async (tipo: 'ferias' | 'baixa', id: string, sentido: OpinionSense) => {
+  const giveOpinion = async (tipo: TeamRequestType, id: string, sentido: OpinionSense) => {
     try {
       const result = await teamApi.opinion(token, pinToken, tipo, id, sentido);
       toast({ tone: 'ok', title: 'Parecer enviado', text: result.mensagem });
@@ -224,7 +228,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
     load();
   };
 
-  const decideRequest = async (tipo: 'ferias' | 'baixa', id: string, aprovar: boolean) => {
+  const decideRequest = async (tipo: TeamRequestType, id: string, aprovar: boolean) => {
     try {
       const result = await teamApi.decideRequest(token, pinToken, tipo, id, aprovar);
       toast({ tone: 'ok', title: aprovar ? 'Pedido aprovado' : 'Pedido recusado', text: result.mensagem });
@@ -303,7 +307,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
             <Card>
               {today.membros.length ? today.membros.map((m, index) => {
                 const missingType: MissingType | null = m.estado === 'em_falta_entrada' ? 'entrada' : m.estado === 'em_falta_saida' ? 'saida' : null;
-                const sub = m.estado === 'ausente' ? m.motivo ?? ''
+                const sub = m.estado === 'ausente' ? textoAusenciaChefe(m.motivo, true)
                   : m.hora ? `${m.estado === 'saiu' ? 'Saiu às' : 'Desde'} ${m.hora}`
                   : m.horario ? `Horário ${m.horario}` : 'Sem horário hoje';
                 return (
@@ -403,7 +407,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
         {tab === 'requests' && requests ? (
           <>
             <Card style={{ padding: 14, gap: 12 }}>
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>Férias e baixas</Text>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>Férias e ausências</Text>
               {requests.pedidos.length ? requests.pedidos.map((p, index) => {
                 const sense = p.parecer?.sentido;
                 const dates = `${datePt(p.data_inicio)}${p.data_fim ? ` a ${datePt(p.data_fim)}` : ' (sem data de fim)'}`;
@@ -411,7 +415,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                   <View key={`${p.tipo}-${p.id}`} style={{ gap: 8, paddingTop: index ? 12 : 0, borderTopWidth: index ? 1 : 0, borderColor: colors.line }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                       <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.ink }}>{p.nome}</Text>
-                      <Chip tone={p.tipo === 'ferias' ? 'hol' : 'neutral'} label={p.tipo === 'ferias' ? 'Férias' : 'Baixa'} />
+                      <Chip tone={p.tipo === 'ferias' ? 'hol' : 'neutral'} label={p.tipo === 'ferias' ? 'Férias' : 'Ausência'} />
                     </View>
                     <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.ink2 }}>{dates}{p.tipo_ferias ? ` · ${p.tipo_ferias}` : ''}</Text>
                     {p.pode_decidir ? (
@@ -480,7 +484,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                   <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${m.nome}`} onPress={() => setPerson({ id: m.id, nome: m.nome })} style={{ width: 84, minHeight: 44, justifyContent: 'center' }}>
                     <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.band }}>{m.nome}</Text>
                   </Pressable>
-                  {m.dias.map((code, i) => {
+                  {m.dias.map(mapCode).map((code, i) => {
                     const cell = code ? MAP_CELL[code] : null;
                     return (
                       <Pressable key={i} onPress={() => setPerson({ id: m.id, nome: m.nome })} accessibilityRole="button"
@@ -555,7 +559,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                     <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${m.nome}`} onPress={() => setPerson({ id: m.id, nome: m.nome })} style={{ width: 64 }}>
                       <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.band }}>{m.nome.split(' ')[0]}</Text>
                     </Pressable>
-                    {m.dias.map((code, i) => {
+                    {m.dias.map(mapCode).map((code, i) => {
                       const cell = code ? MAP_CELL[code] : null;
                       const day = `${map.ano}-${String(map.mes).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
                       return (

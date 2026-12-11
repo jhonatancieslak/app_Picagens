@@ -2,6 +2,14 @@
 import { Text, View } from 'react-native';
 import { colors } from '../../theme';
 
+/** O chefe vê só Férias, Feriado ou Ausência (regra de 11/12). O servidor já envia assim; isto só protege de um
+ * servidor antigo que ainda mande «Baixa…» ou o nome do tipo de ausência. Dias sem ausência passam como estão. */
+const ROTULOS_SEGUROS_CHEFE = /^(Férias|Feriado|Ausência)/;
+export function textoAusenciaChefe(texto: string | null | undefined, ausencia: boolean): string {
+  if (!texto) return '';
+  return ausencia && !ROTULOS_SEGUROS_CHEFE.test(texto) ? 'Ausência' : texto;
+}
+
 export const CHEFE = { faixa: '#243746', fundo: '#F4F5F7', borda: '#DDE1E6', verde: '#1E7A45', vermelho: '#8F2A20', ambar: '#7A4A07', ambarFundo: '#FCEFD9', cinza: '#55657A', pilula: '#EEF1F5', avatar: '#E4EAF0' };
 
 export function IniciaisAvatar({ nome }: { nome: string }) {

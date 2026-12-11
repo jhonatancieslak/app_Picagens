@@ -9,6 +9,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Re
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';
 import { TeamCollaboratorDays, teamApi } from '../api';
+import { textoAusenciaChefe } from './chefeUi';
 import { Button, ErrorText, Field, Header, Muted, ToastMessage } from '../ui';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -70,7 +71,7 @@ export function TeamCollaboratorScreen({ token, pinToken, person, avatar, onBack
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink }}>{day.rotulo}</Text>
               <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink3, marginTop: 2 }}>{summary(day)}</Text>
             </View>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: stateColor(day.estado) }}>{day.fechado ? 'Fechado' : day.texto}</Text>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: stateColor(day.estado) }}>{day.fechado ? 'Fechado' : textoAusenciaChefe(day.texto, day.estado === 'ausencia')}</Text>
           </Pressable>
         ))}
         {data ? <Muted size={12.5}>Toque num dia para corrigir as picagens ou marcar falta. {data.correcao_direta ? 'A correção conta logo e o RH é avisado.' : 'As correções seguem como proposta ao RH, que decide.'}</Muted> : null}
@@ -82,7 +83,7 @@ export function TeamCollaboratorScreen({ token, pinToken, person, avatar, onBack
 
 const dayAction = (day: Day): Sheet => (day.fechado ? { kind: 'closed', day } : day.pode_marcar_falta && !day.picagens.length ? { kind: 'absence', day } : { kind: 'fix', day });
 
-const summary = (day: Day) => (day.picagens.length ? day.picagens.map((p) => `${p.hora} ${TYPE_LABEL[p.tipo]?.toLowerCase() ?? p.tipo}`).join(' · ') : day.fechado ? 'Mês fechado · só o RH' : day.texto);
+const summary = (day: Day) => (day.picagens.length ? day.picagens.map((p) => `${p.hora} ${TYPE_LABEL[p.tipo]?.toLowerCase() ?? p.tipo}`).join(' · ') : day.fechado ? 'Mês fechado · só o RH' : textoAusenciaChefe(day.texto, day.estado === 'ausencia'));
 const stateColor = (state: Day['estado']) => (state === 'falta' || state === 'sem_registo' ? colors.warnInk : state === 'completo' || state === 'a_trabalhar' ? colors.ok : colors.ink3);
 
 /** Folha do dia: corrigir ou acrescentar picagem, marcar falta ou (mês fechado) só ler. */

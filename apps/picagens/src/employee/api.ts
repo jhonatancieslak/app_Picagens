@@ -309,10 +309,14 @@ export interface TeamMissing {
 
 export type OpinionSense = 'favoravel' | 'desfavoravel';
 
+/** O chefe vê só «Férias» ou «Ausência» (regra de 11/12): o servidor envia a baixa como 'ausencia', sem tipo,
+ * observações nem atestado. 'baixa' fica só para servidores antigos e mostra-se também como «Ausência». */
+export type TeamRequestType = 'ferias' | 'ausencia' | 'baixa';
+
 export interface TeamRequests {
   equipa: TeamRef;
   pedidos: {
-    tipo: 'ferias' | 'baixa'; id: string; colaborador_id: string; nome: string; iniciais: string;
+    tipo: TeamRequestType; rotulo?: string; id: string; colaborador_id: string; nome: string; iniciais: string;
     data_inicio: string | null; data_fim: string | null; tipo_ferias: string | null;
     parecer: { sentido: OpinionSense; nota: string | null } | null;
     /** Com libertação do RH o chefe aprova ou recusa; sem ela dá só parecer (artboard AppChefeLiberacao). */
@@ -321,7 +325,7 @@ export interface TeamRequests {
   correcoes: { id: string; colaborador_id: string; nome: string; iniciais: string; data: string; tipo: MissingType; hora: string; estado: RequestState }[];
 }
 
-/** Códigos por dia: P picou · X falta · C correção · F férias · B baixa · H feriado · - folga · null = ainda não. */
+/** Códigos por dia: P picou · X falta · C correção · F férias · A ausência · H feriado · - folga · null = ainda não. */
 export interface TeamMap {
   equipa: TeamRef;
   ano: number;
@@ -500,8 +504,8 @@ export const teamApi = {
     request<TeamPunches>('GET', `/equipa/picagens${teamQuery(equipa, data ? `data=${encodeURIComponent(data)}` : '')}`, undefined, token, undefined, teamHeaders(pinToken)),
   propose: (token: string, pinToken: string, body: TeamCorrection) =>
     request<{ id: string; mensagem: string }>('POST', '/equipa/correcoes', body, token, undefined, teamHeaders(pinToken)),
-  decideRequest: (token: string, pinToken: string, tipo: 'ferias' | 'baixa', id: string, aprovar: boolean) =>
+  decideRequest: (token: string, pinToken: string, tipo: TeamRequestType, id: string, aprovar: boolean) =>
     request<{ ok: boolean; mensagem: string }>('POST', `/equipa/pedidos/${tipo}/${encodeURIComponent(id)}/decidir`, { aprovar }, token, undefined, teamHeaders(pinToken)),
-  opinion: (token: string, pinToken: string, tipo: 'ferias' | 'baixa', id: string, sentido: OpinionSense) =>
+  opinion: (token: string, pinToken: string, tipo: TeamRequestType, id: string, sentido: OpinionSense) =>
     request<{ mensagem: string }>('POST', `/equipa/pedidos/${tipo}/${encodeURIComponent(id)}/parecer`, { sentido }, token, undefined, teamHeaders(pinToken)),
 };

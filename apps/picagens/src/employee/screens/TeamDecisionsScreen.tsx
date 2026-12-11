@@ -1,4 +1,5 @@
-// Correções para decidir (doc 229, decisão 7). Desenho do artboard «Chefe · Pedidos com libertação (aprova)»: cartões com Recusar e Aprovar.
+// Correções para decidir (doc 229, decisão 7). Só correções de picagem: o tipo mostra-se pelo rótulo (Entrada, Saída…),
+// nunca o valor cru do servidor, para que um tipo de ausência ou baixa nunca apareça ao chefe (regra de 11/12). Desenho do artboard «Chefe · Pedidos com libertação (aprova)»: cartões com Recusar e Aprovar.
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -6,6 +7,8 @@ import { TeamCollaboratorCorrection, teamApi } from '../api';
 import { CHEFE, CartaoChefe, IniciaisAvatar, Pilula } from './chefeUi';
 import { Header } from '../ui';
 import { colors } from '../../theme';
+
+const TIPO_PICAGEM: Record<string, string> = { entrada: 'Entrada', saida: 'Saída', pausa_inicio: 'Início da pausa', pausa_fim: 'Fim da pausa' };
 
 type Props = { token: string; pinToken: string; equipa?: string | null; onBack: () => void; onAuthError: (error: unknown) => boolean };
 
@@ -50,7 +53,7 @@ export function TeamDecisionsScreen({ token, pinToken, equipa, onBack, onAuthErr
               <IniciaisAvatar nome={pedido.nome} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontFamily: 'Inter_700Bold', fontSize: 15, color: colors.ink }}>{pedido.nome}</Text>
-                <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 12.5, color: CHEFE.cinza }}>{pedido.tipo} · {pedido.data_hora.replace('T', ' ')}</Text>
+                <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 12.5, color: CHEFE.cinza }}>{TIPO_PICAGEM[pedido.tipo] ?? 'Picagem'} · {pedido.data_hora.replace('T', ' ')}</Text>
               </View>
               <Pilula texto="Aguarda" />
             </View>
