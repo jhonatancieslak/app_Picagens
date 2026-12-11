@@ -3,7 +3,7 @@
 // (Início, Painel, Histórico) e, por cima de cada um, uma pilha de ecrãs abertos a partir do Painel. A barra fica sempre
 // à frente; «Voltar» do Android tira o ecrã de cima da pilha e, sem pilha, volta a Início.
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, BackHandler, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 
 import { Dashboard, Me, NotificationItem, Session } from '../api';
 import { PushScreen, onPushOpened } from '../push';
@@ -21,6 +21,7 @@ import {
 import { HistoryScreen } from './HistoryScreen';
 import { HomeScreen } from './HomeScreen';
 import { look } from './look';
+import { resolveTeam } from './rules';
 import { PanelScreen, PanelTarget } from './PanelScreen';
 import { AbsenceRequestScreen, ChangesScreen, CorrectionScreen, RequestsListScreen, SickLeaveScreen, VacationRequestScreen } from './RequestScreens';
 import {
@@ -33,7 +34,7 @@ type Route =
   | { name: 'view'; target: ViewTarget }
   | { name: 'sign'; target: SignTarget }
   | { name: 'legal'; which: 'termos' | 'privacidade' }
-  | { name: 'teamMembers'; team: { id: string; nome: string; local: string | null } }
+  | { name: 'teamMembers' }
   | { name: 'teamMember'; member: { id: string; nome: string } }
   | { name: 'editPunch'; punch: PunchToEdit }
   | { name: 'message'; id: string }
@@ -62,7 +63,10 @@ interface Props {
   onQueued: () => void;
   onMeChange: (me: Me) => void;
   onSession: (session: Session) => void;
+  /** Pedido de «Terminar sessão»: bloqueado enquanto houver picagens por enviar (EmployeeApp.requestLogout). */
   onLogout: () => void;
+  /** Conta apagada: sai sem perguntar (a fila fica no telemóvel, nunca se apaga). */
+  onAccountDeleted: () => void;
   onAuthError: (error: unknown) => boolean;
   /** Aviso de versão nova (fica por cima do conteúdo, acima da barra). */
   banner?: ReactNode;
@@ -88,16 +92,8 @@ export function AppShell(props: Props) {
   // Memorizado: os ecrãs do chefe recarregam quando o contexto muda (PIN novo), não a cada desenho.
   const teamCtx = useMemo<TeamContext | null>(() => (pinToken ? { token, pin: pinToken, onPinExpired, onAuthError } : null), [token, pinToken, onPinExpired, onAuthError]);
 
-  /** Sair: avisa quando há picagens por enviar, porque deixam de ser enviadas deste telemóvel. */
-  const confirmLogout = useCallback(() => {
-    const text = pending
-      ? `Tem ${pending} ${pending === 1 ? 'picagem' : 'picagens'} por enviar neste telemóvel. Se terminar a sessão agora, ${pending === 1 ? 'perde-se' : 'perdem-se'}. Ligue-se à internet primeiro.`
-      : 'Vai ter de entrar de novo com o código da empresa, o NIF e o PIN.';
-    Alert.alert('Terminar sessão?', text, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Terminar sessão', style: 'destructive', onPress: props.onLogout },
-    ]);
-  }, [pending, props.onLogout]);
+  /** Sair: com picagens por enviar fica bloqueado; a confirmação e o bloqueio estão em EmployeeApp.requestLogout. */
+  const confirmLogout = props.onLogout;
 
   /** Cada aviso diz para onde leva (`destino`, do servidor). */
   const openNotification = useCallback((item: NotificationItem) => {
@@ -130,8 +126,10 @@ export function AppShell(props: Props) {
   }, [stack.length, tab, pop]);
 
   const top = stack[stack.length - 1];
-  // Equipa em uso: a última aberta em «Gerenciar equipa»; sem escolha, a primeira.
-  const firstTeam = teams.find((team) => team.id === teamId) ?? teams[0] ?? null;
+  // Equipa em uso (decisão de 11/12): a escolhida no seletor dos ecrãs do chefe. A última aberta em «Equipas» é só o
+  // valor por omissão; sem escolha, a primeira.
+  const team = resolveTeam(teams, teamId);
+  const picker = { teams, team, onTeam: setTeamId };
   const common = { token, onAuthError };
 
   function renderRoute(route: Route): ReactNode {
@@ -145,9 +143,9 @@ export function AppShell(props: Props) {
       case 'vistos': return <ConfirmRecordsView token={token} avatar={null} onBack={pop} onDone={() => { pop(); onRefresh(); }} onCorrection={() => replace({ name: 'panel', target: 'correcoes' })} onAuthError={onAuthError} />;
       case 'pin': return <PinScreen token={token} onBack={pop} onAuthError={onAuthError} />;
       case 'forgotPin': return <EsqueciPinScreen token={token} me={me} onBack={pop} onAuthError={onAuthError} onSession={(session) => { pop(); props.onSession(session); }} />;
-      case 'teamMembers': return <TeamMembersScreen ctx={teamCtx!} team={route.team} onBack={pop} onMap={() => push({ name: 'panel', target: 'equipaMapa' })} onRequests={() => push({ name: 'panel', target: 'equipaPedidos' })} />;
+      case 'teamMembers': return <TeamMembersScreen ctx={teamCtx!} {...picker} onBack={pop} onMap={() => push({ name: 'panel', target: 'equipaMapa' })} onRequests={() => push({ name: 'panel', target: 'equipaPedidos' })} />;
       case 'teamMember': return <TeamMemberDaysScreen ctx={teamCtx!} member={route.member} onBack={pop} onEdit={(punch) => push({ name: 'editPunch', punch })} />;
-      case 'editPunch': return <EditPunchScreen ctx={teamCtx!} team={firstTeam} punch={route.punch} onBack={pop} onDone={pop} />;
+      case 'editPunch': return <EditPunchScreen ctx={teamCtx!} team={team} punch={route.punch} onBack={pop} onDone={pop} />;
       case 'panel': return renderPanelTarget(route.target);
     }
   }
@@ -157,7 +155,7 @@ export function AppShell(props: Props) {
     switch (target) {
       case 'meusDados':
         return <ProfileScreen token={token} me={me} photo={photo} onMeChange={props.onMeChange} onAuthError={onAuthError} pending={pending} onBack={pop}
-          onLogout={confirmLogout} onForgotPin={() => push({ name: 'forgotPin' })} onPin={() => push({ name: 'pin' })} />;
+          onLogout={confirmLogout} onAccountDeleted={props.onAccountDeleted} onForgotPin={() => push({ name: 'forgotPin' })} onPin={() => push({ name: 'pin' })} />;
       case 'meusDocumentos': return <MyDocumentsScreen {...common} onBack={pop} onView={signOrView.onView} />;
       case 'pedirFerias': return <VacationRequestScreen {...common} onBack={pop} onPanel={goPanel} onOpenRequests={() => replace({ name: 'panel', target: 'pedidos' })} />;
       case 'pedirAusencia': return <AbsenceRequestScreen onBack={pop} />;
@@ -171,10 +169,10 @@ export function AppShell(props: Props) {
       case 'mensagens': return <MessagesScreen {...common} onBack={pop} onOpenNotice={openNotification} onChanged={onRefresh} />;
       case 'relatorios': return <ReportsScreenV2 {...common} onBack={pop} />;
       case 'sobre': return <AboutScreen version={props.version} onBack={pop} onLegal={(which) => push({ name: 'legal', which })} onLogout={confirmLogout} />;
-      case 'equipaPedidos': return <TeamRequestsScreen ctx={teamCtx!} team={firstTeam} onBack={pop} />;
-      case 'equipaMapa': return <TeamMapScreen ctx={teamCtx!} team={firstTeam} onBack={pop} onMember={(member) => push({ name: 'teamMember', member })} />;
-      case 'equipaAusencias': return <TeamAbsencesScreen ctx={teamCtx!} team={firstTeam} onBack={pop} />;
-      case 'equipas': return <TeamsScreen teams={teams} onBack={pop} onOpen={(team) => { setTeamId(team.id); push({ name: 'teamMembers', team }); }} />;
+      case 'equipaPedidos': return <TeamRequestsScreen ctx={teamCtx!} {...picker} onBack={pop} />;
+      case 'equipaMapa': return <TeamMapScreen ctx={teamCtx!} {...picker} onBack={pop} onMember={(member) => push({ name: 'teamMember', member })} />;
+      case 'equipaAusencias': return <TeamAbsencesScreen ctx={teamCtx!} {...picker} onBack={pop} />;
+      case 'equipas': return <TeamsScreen teams={teams} current={team} onBack={pop} onOpen={(opened) => { setTeamId(opened.id); push({ name: 'teamMembers' }); }} />;
     }
   }
 

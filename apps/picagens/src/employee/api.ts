@@ -535,6 +535,7 @@ export const teamApi = {
   /** Editar uma picagem da equipa: só com «Editar picagens»; motivo obrigatório; o original nunca se apaga (doc 275). */
   editPunch: (token: string, pinToken: string, picagemId: string, body: { tipo: MissingType; hora: string; motivo: string }) =>
     request<{ ok: boolean; edicao: PunchEdit; mensagem: string }>('POST', `/equipa/picagens/${encodeURIComponent(picagemId)}/editar`, body, token, undefined, teamHeaders(pinToken)),
-  opinion: (token: string, pinToken: string, tipo: TeamRequestType, id: string, sentido: OpinionSense) =>
-    request<{ mensagem: string }>('POST', `/equipa/pedidos/${tipo}/${encodeURIComponent(id)}/parecer`, { sentido }, token, undefined, teamHeaders(pinToken)),
+  /** Parecer do chefe (favorável/desfavorável, nota opcional até 500 caracteres) sobre férias ou baixa por decidir; decide o RH. */
+  opinion: (token: string, pinToken: string, tipo: TeamRequestType, id: string, sentido: OpinionSense, nota?: string) =>
+    request<{ mensagem: string }>('POST', `/equipa/pedidos/${tipo}/${encodeURIComponent(id)}/parecer`, nota ? { sentido, nota } : { sentido }, token, undefined, teamHeaders(pinToken)),
 };

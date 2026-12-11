@@ -217,6 +217,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
                 label={mode === 'saida' ? 'Arraste para confirmar saída' : mode === 'retoma' ? 'Arraste para confirmar retoma' : 'Arraste para confirmar entrada'}
                 onConfirm={() => confirm()} />
             </View>
+            {/* Pausa manual (decisão do Jhonatan, 11/12): mantém-se «Iniciar pausa em vez de sair» e o botão «PICAR RETOMA». */}
             {mode === 'saida' && canBreak ? <AppButton variant="link" title="Iniciar pausa em vez de sair" onPress={() => confirm('pausa_inicio')} /> : null}
             <Pressable accessibilityRole="button" onPress={() => setConfirming(false)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
               <Text style={{ fontFamily: fonts.body, fontSize: 13, color: look.ink3 }}>Cancelar</Text>

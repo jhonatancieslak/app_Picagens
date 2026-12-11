@@ -29,7 +29,10 @@ interface Props {
   onAuthError: (error: unknown) => boolean;
   pending: number;
   onBack: () => void;
+  /** «Desconectar»: quem chama bloqueia enquanto houver picagens por enviar e pede a confirmação (decisão de 11/12). */
   onLogout: () => void;
+  /** Conta apagada: sai sem perguntar. Sem ele usa `onLogout`. */
+  onAccountDeleted?: () => void;
   /** Abre «Esqueci o meu PIN» (artboard p2311-esqueci-pin). */
   onForgotPin: () => void;
   /** «Ver o meu PIN» (saiu do Hoje a 26/11, doc 252): só com `me.opcoes.ver_pin` (a empresa tem tablet ou PC de picagem). */
@@ -38,11 +41,10 @@ interface Props {
 
 type View_ = 'main' | 'dados' | 'alterar' | 'termos' | 'privacidade' | 'apagar';
 
-export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pending, onBack, onLogout, onForgotPin, onPin }: Props) {
+export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pending, onBack, onLogout, onAccountDeleted, onForgotPin, onPin }: Props) {
   const [view, setView] = useState<View_>('main');
   const [keep, setKeep] = useState(true);
   const [choosingPhoto, setChoosingPhoto] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [biometric, setBiometric] = useState(false);
@@ -113,7 +115,7 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
     return <Legal token={token} which={view} onBack={() => setView('main')} onAuthError={onAuthError} />;
   }
   if (view === 'apagar') {
-    return <DeleteAccount token={token} onBack={() => setView('main')} onDeleted={onLogout} onAuthError={onAuthError} />;
+    return <DeleteAccount token={token} onBack={() => setView('main')} onDeleted={onAccountDeleted ?? onLogout} onAuthError={onAuthError} />;
   }
 
   return (
@@ -164,20 +166,11 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
         </View>
       </ScrollView>
       <BarraRodape>
-        {confirming ? (
-          <>
-            <Muted size={13}>{pending ? `Atenção: ${pending} picagem(ns) ainda não foram enviadas e serão perdidas. Ligue-se à internet primeiro. ` : ''}Para voltar a entrar precisa do código da empresa, do NIF e do PIN.</Muted>
-            <Button danger title="Terminar sessão" onPress={onLogout} />
-            <Button ghost tone="faixa" title="Cancelar" onPress={() => setConfirming(false)} />
-          </>
-        ) : (
-          <>
-            <Button ghost tone="faixa" title="Desconectar" onPress={() => setConfirming(true)} />
-            <Text style={{ textAlign: 'center', fontFamily: fonts.body, fontSize: 12.5, color: colors.ink3 }}>
-              Versão {Application.nativeApplicationVersion} · build {Application.nativeBuildVersion}
-            </Text>
-          </>
-        )}
+        {pending ? <Muted size={13}>Tem {pending} {pending === 1 ? 'picagem' : 'picagens'} por enviar. Só pode terminar sessão depois de {pending === 1 ? 'ser enviada' : 'serem enviadas'}.</Muted> : null}
+        <Button ghost tone="faixa" title="Desconectar" onPress={onLogout} />
+        <Text style={{ textAlign: 'center', fontFamily: fonts.body, fontSize: 12.5, color: colors.ink3 }}>
+          Versão {Application.nativeApplicationVersion} · build {Application.nativeBuildVersion}
+        </Text>
       </BarraRodape>
     </View>
   );

@@ -3,13 +3,15 @@
 // ChefeMapaMensal, EditarPicagem). Regras do Jhonatan (11/12): o chefe só consulta as suas equipas e não as cria; vê
 // «Ausência» com datas, nunca tipo, motivo, observações ou atestado; decidir, aprovar e editar picagens dependem do que o
 // servidor devolve em `GET /equipa/permissoes`. Sem resposta desse endpoint (servidor antigo) tudo fica só consulta.
+// Decisões de 11/12 (doc 278): «Dar parecer» em férias e baixa que o chefe não decide (`POST /equipa/pedidos/<tipo>/<id>/parecer`);
+// seletor de equipa em Equipas, Membros, Pedidos, Ausências e Mapa (a última equipa aberta é só o valor por omissão).
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ApiError, NetworkError } from '../../http';
 import { fonts } from '../../theme';
 import {
-  MissingType, TeamCollaboratorDays, TeamMap, TeamMapWeek, TeamMissing, TeamPermissions, TeamRef, TeamRequests, TeamToday, teamApi,
+  MissingType, OpinionSense, TeamCollaboratorDays, TeamMap, TeamMapWeek, TeamMissing, TeamPermissions, TeamRef, TeamRequestType, TeamRequests, TeamToday, teamApi,
 } from '../api';
 import { textoAusenciaChefe } from '../screens/chefeUi';
 import { dayChip, fromIso, periodText, shortDate } from './dates';
@@ -17,6 +19,7 @@ import {
   AppButton, Card, Chevron, CodeCells, ErrorLine, InfoBox, Initials, KeyPad, ListRow, Loading, Muted, PillTone, ResultHero, Screen, Segmented, StatusPill, TextField, applyKey,
 } from './kit';
 import { look, shape } from './look';
+import { OpinionAvailability, opinionAvailability } from './rules';
 
 type Auth = (error: unknown) => boolean;
 export interface TeamPin { token: string; until: number }
@@ -24,6 +27,8 @@ export interface TeamPin { token: string; until: number }
 export interface TeamContext { token: string; pin: string; onPinExpired: () => void; onAuthError: Auth }
 
 const PIN_LENGTH = 4;
+/** Nota do parecer: o servidor guarda até 500 caracteres (`TAMANHO_MAXIMO_NOTA`). */
+const OPINION_NOTE_MAX = 500;
 const HOUR_MS = 3_600_000;
 const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 const errorText = (exc: unknown) => (exc instanceof NetworkError ? 'Sem rede. Tente quando houver ligação.' : exc instanceof ApiError ? exc.message : 'Não foi possível concluir.');
@@ -66,6 +71,30 @@ export function useTeamPermissions(ctx: TeamContext, team: string | null) {
   return { perms, known };
 }
 
+// ── Seletor de equipa (decisão de 11/12): todos os ecrãs do chefe usam a equipa escolhida aqui ──
+
+/** O que os ecrãs do chefe recebem para escolher a equipa: a lista, a equipa em uso e como mudar. */
+export interface TeamPickerProps { teams: TeamRef[]; team: TeamRef | null; onTeam: (id: string) => void }
+
+/** Só aparece a quem chefia mais do que uma equipa. */
+export function TeamPicker({ teams, team, onTeam }: TeamPickerProps) {
+  if (teams.length < 2) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Escolher a equipa" style={{ flexGrow: 0 }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 10 }}>
+      {teams.map((item) => {
+        const active = item.id === team?.id;
+        return (
+          <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`Equipa ${item.nome}`} onPress={() => onTeam(item.id)}
+            style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: shape.pill, justifyContent: 'center', backgroundColor: active ? look.navy : look.card, borderWidth: 1, borderColor: active ? look.navy : look.border }}>
+            <Text numberOfLines={1} style={{ fontFamily: active ? fonts.bodyBold : fonts.bodyMedium, fontSize: 13, color: active ? '#fff' : look.ink2 }}>{item.nome}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 // ── PIN de equipa (dados de outras pessoas: pede-se o PIN a cada 12 horas) ──
 
 export function TeamPinScreen({ token, onPin, onBack, onAuthError }: { token: string; onPin: (pin: TeamPin) => void; onBack: () => void; onAuthError: Auth }) {
@@ -104,13 +133,19 @@ export function TeamPinScreen({ token, onPin, onBack, onAuthError }: { token: st
 
 // ── Equipas (canvas EquipasLista): só consulta ──
 
-export function TeamsScreen({ teams, onBack, onOpen }: { teams: TeamRef[]; onBack: () => void; onOpen: (team: TeamRef) => void }) {
+/** Lista das equipas; a que está em uso nos outros ecrãs do chefe aparece marcada. Abrir uma passa a ser a equipa em uso. */
+export function TeamsScreen({ teams, current, onBack, onOpen }: { teams: TeamRef[]; current: TeamRef | null; onBack: () => void; onOpen: (team: TeamRef) => void }) {
+  const several = teams.length > 1;
   return (
     <Screen title="Equipas" subtitle="Criadas pelo administrativo · só consulta" onBack={onBack}>
-      {teams.map((team) => (
-        <ListRow key={team.id} title={team.nome} sub={team.local ?? undefined} left={<Initials text={team.nome.replace(/^Equipa\s+/i, '').slice(0, 1).toUpperCase()} />}
-          right={<Chevron />} onPress={() => onOpen(team)} />
-      ))}
+      {teams.map((team) => {
+        const inUse = several && team.id === current?.id;
+        return (
+          <ListRow key={team.id} title={team.nome} sub={team.local ?? undefined} highlighted={inUse} left={<Initials text={team.nome.replace(/^Equipa\s+/i, '').slice(0, 1).toUpperCase()} />}
+            right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{inUse ? <StatusPill label="em uso" tone="info" /> : null}<Chevron /></View>} onPress={() => onOpen(team)} />
+        );
+      })}
+      {several ? <Muted>A equipa em uso aplica-se a Pedidos, Ausências e Mapa. Pode trocá-la também no topo desses ecrãs.</Muted> : null}
       <Muted>Para mudar uma pessoa de equipa ou o chefe, fale com o administrativo.</Muted>
     </Screen>
   );
@@ -129,17 +164,20 @@ const MEMBER_STATE: Record<TeamToday['membros'][number]['estado'], { label: stri
   por_comecar: { label: 'ainda não começou', tone: 'neutral' },
 };
 
-export function TeamMembersScreen({ ctx, team, onBack, onMap, onRequests }: { ctx: TeamContext; team: TeamRef; onBack: () => void; onMap: () => void; onRequests: () => void }) {
+export function TeamMembersScreen({ ctx, teams, team, onTeam, onBack, onMap, onRequests }: TeamPickerProps & { ctx: TeamContext; onBack: () => void; onMap: () => void; onRequests: () => void }) {
   const [tab, setTab] = useState<'membros' | 'falta' | 'pedidos'>('membros');
-  const today = useTeamLoad<TeamToday>(ctx, () => teamApi.today(ctx.token, ctx.pin, team.id), [ctx, team.id]);
-  const missing = useTeamLoad<TeamMissing>(ctx, () => teamApi.missing(ctx.token, ctx.pin, team.id), [ctx, team.id]);
-  const requests = useTeamLoad<TeamRequests>(ctx, () => teamApi.requests(ctx.token, ctx.pin, team.id), [ctx, team.id]);
+  const today = useTeamLoad<TeamToday>(ctx, () => teamApi.today(ctx.token, ctx.pin, team?.id), [ctx, team?.id]);
+  const missing = useTeamLoad<TeamMissing>(ctx, () => teamApi.missing(ctx.token, ctx.pin, team?.id), [ctx, team?.id]);
+  const requests = useTeamLoad<TeamRequests>(ctx, () => teamApi.requests(ctx.token, ctx.pin, team?.id), [ctx, team?.id]);
   const pendingCount = (requests.data?.pedidos.length ?? 0) + (requests.data?.ausencias?.length ?? 0) + (requests.data?.correcoes_colaborador?.length ?? 0);
 
   return (
-    <Screen title={team.nome} subtitle={team.local ? `Obra ${team.local}` : 'Só consulta'} onBack={onBack}
+    <Screen title={team?.nome ?? 'Equipa'} subtitle={team?.local ? `Obra ${team.local}` : 'Só consulta'} onBack={onBack}
       refreshing={today.loading && Boolean(today.data)} onRefresh={() => { today.reload(); missing.reload(); requests.reload(); }}
-      top={<Segmented options={[{ value: 'membros', label: 'Membros' }, { value: 'falta', label: 'Em falta' }, { value: 'pedidos', label: 'Pedidos' }]} value={tab} onChange={setTab} />}
+      top={<>
+        <TeamPicker teams={teams} team={team} onTeam={onTeam} />
+        <Segmented options={[{ value: 'membros', label: 'Membros' }, { value: 'falta', label: 'Em falta' }, { value: 'pedidos', label: 'Pedidos' }]} value={tab} onChange={setTab} />
+      </>}
       footer={<AppButton variant="secondary" title="Ver mapa mensal" onPress={onMap} />}>
       {tab === 'membros' ? (
         <>
@@ -179,7 +217,14 @@ export function TeamMembersScreen({ ctx, team, onBack, onMap, onRequests }: { ct
 // ── Pedidos da equipa (canvas ChefeAprovar / ChefeAprovarSemPermissao) e Recusar (canvas ChefeRecusar) ──
 
 type RequestKind = 'ferias' | 'ausencia' | 'correcao';
-interface TeamItem { key: string; kind: RequestKind; apiType: 'ferias' | 'ausencia' | 'baixa' | 'correcao'; id: string; name: string; initials: string; detail: string; canDecide: boolean }
+interface TeamItem {
+  key: string; kind: RequestKind; apiType: TeamRequestType | 'correcao'; id: string; name: string; initials: string; detail: string; canDecide: boolean;
+  /** Parecer possível (só férias e baixa que o chefe não decide) ou porque não. */
+  opinion: OpinionAvailability;
+  /** Parecer já dado por este chefe (pode mudá-lo enquanto o pedido estiver por decidir). */
+  given: OpinionSense | null;
+}
+const SENSE_LABEL: Record<OpinionSense, string> = { favoravel: 'Favorável', desfavoravel: 'Desfavorável' };
 const KIND_LABEL: Record<RequestKind, string> = { ferias: 'Férias', ausencia: 'Ausência', correcao: 'Correção' };
 
 /** Junta pedidos, ausências e correções numa só lista. A baixa chega e mostra-se como «Ausência», sem tipo nem motivo. */
@@ -190,20 +235,97 @@ function teamItems(data: TeamRequests | null, perms: TeamPermissions | null): Te
     const kind: RequestKind = item.tipo === 'ferias' ? 'ferias' : 'ausencia';
     const allowed = Boolean(item.tipo === 'ferias' ? decide?.ferias : item.tipo === 'baixa' ? decide?.baixa : decide?.ausencia) && item.pode_decidir !== false;
     const detail = item.data_inicio ? (item.data_fim ? periodText(fromIso(item.data_inicio), fromIso(item.data_fim)) : `A partir de ${shortDate(item.data_inicio)}`) : '';
-    return { key: `${item.tipo}-${item.id}`, kind, apiType: item.tipo, id: item.id, name: item.nome, initials: item.iniciais, detail, canDecide: allowed };
+    return { key: `${item.tipo}-${item.id}`, kind, apiType: item.tipo, id: item.id, name: item.nome, initials: item.iniciais, detail, canDecide: allowed,
+      opinion: opinionAvailability('pedido', allowed), given: item.parecer?.sentido ?? null };
   });
   for (const item of data.ausencias ?? []) {
-    items.push({ key: `aus-${item.id}`, kind: 'ausencia', apiType: 'ausencia', id: item.id, name: item.nome, initials: item.iniciais, detail: dayChip(fromIso(item.data)), canDecide: Boolean(decide?.ausencia) && item.pode_decidir !== false });
+    const allowed = Boolean(decide?.ausencia) && item.pode_decidir !== false;
+    items.push({ key: `aus-${item.id}`, kind: 'ausencia', apiType: 'ausencia', id: item.id, name: item.nome, initials: item.iniciais, detail: dayChip(fromIso(item.data)), canDecide: allowed,
+      opinion: opinionAvailability('ausencia', allowed), given: null });
   }
   for (const item of data.correcoes_colaborador ?? []) {
     const [date, time] = item.data_hora.split('T');
     items.push({ key: `cor-${item.id}`, kind: 'correcao', apiType: 'correcao', id: item.id, name: item.nome, initials: item.nome.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
-      detail: `${item.tipo === 'saida' ? 'Saída' : 'Entrada'} ${time?.slice(0, 5) ?? ''} · dia ${dayChip(fromIso(date))}`, canDecide: Boolean(perms?.editar_picagens) });
+      detail: `${item.tipo === 'saida' ? 'Saída' : 'Entrada'} ${time?.slice(0, 5) ?? ''} · dia ${dayChip(fromIso(date))}`, canDecide: Boolean(perms?.editar_picagens),
+      opinion: opinionAvailability('correcao', Boolean(perms?.editar_picagens)), given: null });
   }
   return items;
 }
 
-export function TeamRequestsScreen({ ctx, team, onBack }: { ctx: TeamContext; team: TeamRef | null; onBack: () => void }) {
+/** Um pedido na lista do chefe: a linha de cima escolhe-o para decidir (com permissão); a de baixo é o parecer. Sem parecer
+ *  possível o botão fica desligado e a explicação aparece ao lado (decisão de 11/12). */
+function TeamItemCard({ item, selected, onToggle, onOpinion }: { item: TeamItem; selected?: boolean; onToggle?: () => void; onOpinion: () => void }) {
+  const status = item.given ? `O seu parecer: ${SENSE_LABEL[item.given]}` : item.opinion.allowed ? 'Ainda sem o seu parecer.' : item.opinion.reason;
+  return (
+    <View style={{ backgroundColor: look.card, borderWidth: 1, borderColor: selected ? look.blue : look.border, borderRadius: shape.card, padding: 12, gap: 10 }}>
+      <Pressable accessibilityRole={onToggle ? 'checkbox' : undefined} accessibilityState={onToggle ? { checked: Boolean(selected), disabled: !item.canDecide } : undefined}
+        accessibilityHint={onToggle && !item.canDecide ? 'Sem permissão para decidir este pedido.' : undefined} disabled={!onToggle || !item.canDecide} onPress={onToggle}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {onToggle ? (
+          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: item.canDecide ? (selected ? look.blue : look.muted) : look.lineSoft, backgroundColor: selected ? look.blue : item.canDecide ? look.card : look.page }} />
+        ) : null}
+        <Initials text={item.initials} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: look.ink }}>{item.name}</Text>
+          <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.ink3 }}>{item.kind === 'correcao' ? 'Correção de picagem' : KIND_LABEL[item.kind]}{item.detail ? ` · ${item.detail}` : ''}</Text>
+        </View>
+        <StatusPill label={KIND_LABEL[item.kind]} tone={item.kind === 'ferias' ? 'info' : item.kind === 'ausencia' ? 'neutral' : 'warn'} />
+      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderColor: look.lineSoft, paddingTop: 8 }}>
+        <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: item.given ? look.ink2 : look.ink3 }}>{status}</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !item.opinion.allowed }} accessibilityHint={item.opinion.allowed ? undefined : item.opinion.reason}
+          disabled={!item.opinion.allowed} onPress={onOpinion} hitSlop={6}
+          style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: shape.pill, justifyContent: 'center', borderWidth: 1, borderColor: item.opinion.allowed ? look.blue : look.lineSoft, backgroundColor: item.opinion.allowed ? look.card : look.page }}>
+          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: item.opinion.allowed ? look.blue : look.muted }}>{item.given ? 'Mudar parecer' : 'Dar parecer'}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** «Dar parecer» (decisão de 11/12): favorável ou desfavorável e uma nota opcional para o RH. Quem decide é o RH. Usa
+ *  `POST /equipa/pedidos/<tipo>/<id>/parecer` (o mesmo da PWA e da app antiga). */
+function OpinionScreen({ ctx, item, onBack, onSent }: { ctx: TeamContext; item: TeamItem; onBack: () => void; onSent: (text: string) => void }) {
+  const [sense, setSense] = useState<OpinionSense | ''>(item.given ?? '');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function send() {
+    if (!sense || item.apiType === 'correcao' || !item.opinion.allowed) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await teamApi.opinion(ctx.token, ctx.pin, item.apiType, item.id, sense, note.trim() || undefined);
+      onSent(result.mensagem || 'Parecer enviado. A decisão final é do RH.');
+    } catch (exc) {
+      handle(ctx, exc, setError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen title="Dar parecer" subtitle={`${KIND_LABEL[item.kind]} · ${item.name}`} onBack={onBack}
+      footer={<>
+        <AppButton title={busy ? 'A enviar…' : 'Enviar parecer'} busy={busy} disabled={!sense} onPress={send} />
+        <AppButton variant="secondary" title="Voltar" onPress={onBack} />
+      </>}>
+      <Card style={{ gap: 2 }}>
+        <Muted>{item.kind === 'ferias' ? 'Período pedido' : KIND_LABEL[item.kind]}</Muted>
+        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: look.ink }}>{item.detail || item.name}</Text>
+      </Card>
+      {item.given ? <InfoBox text={`Já deu parecer ${SENSE_LABEL[item.given].toLowerCase()}. Pode mudá-lo enquanto o RH não decidir.`} /> : null}
+      <Muted>O seu parecer</Muted>
+      <Segmented inset={false} options={[{ value: 'favoravel', label: 'Favorável' }, { value: 'desfavoravel', label: 'Desfavorável' }]} value={sense} onChange={setSense} />
+      <TextField label="Nota para o RH (opcional)" value={note} onChangeText={setNote} placeholder="Ex.: nesses dias a obra está parada" maxLength={OPINION_NOTE_MAX} multiline />
+      <Muted>Quem decide é o RH. O parecer fica registado com o seu nome.</Muted>
+      <ErrorLine>{error}</ErrorLine>
+    </Screen>
+  );
+}
+
+export function TeamRequestsScreen({ ctx, teams, team, onTeam, onBack }: TeamPickerProps & { ctx: TeamContext; onBack: () => void }) {
   const { data, loading, error, reload, setError } = useTeamLoad<TeamRequests>(ctx, () => teamApi.requests(ctx.token, ctx.pin, team?.id), [ctx, team?.id]);
   const { perms, known } = useTeamPermissions(ctx, team?.id ?? null);
   const [filter, setFilter] = useState<'todos' | RequestKind>('todos');
@@ -212,6 +334,10 @@ export function TeamRequestsScreen({ ctx, team, onBack }: { ctx: TeamContext; te
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
+  const [opining, setOpining] = useState<TeamItem | null>(null);
+
+  // Outra equipa no seletor: a escolha e as mensagens eram da anterior.
+  useEffect(() => { setSelected([]); setDone(''); setRefusing(false); setOpining(null); }, [team?.id]);
 
   const items = teamItems(data, perms);
   const shown = items.filter((item) => filter === 'todos' || item.kind === filter);
@@ -239,6 +365,10 @@ export function TeamRequestsScreen({ ctx, team, onBack }: { ctx: TeamContext; te
     }
   }
 
+  if (opining) {
+    return <OpinionScreen ctx={ctx} item={opining} onBack={() => setOpining(null)} onSent={(text) => { setOpining(null); setDone(text); reload(); }} />;
+  }
+
   if (refusing && chosen.length) {
     const first = chosen[0];
     return (
@@ -264,7 +394,10 @@ export function TeamRequestsScreen({ ctx, team, onBack }: { ctx: TeamContext; te
   return (
     <Screen title="Pedidos da equipa" subtitle={!known ? 'A verificar permissões…' : anyAllowed ? `${items.length} por decidir` : 'Só consulta'} onBack={onBack}
       refreshing={loading && Boolean(data)} onRefresh={reload}
-      top={<Segmented options={[{ value: 'todos', label: 'Todos' }, { value: 'ferias', label: 'Férias' }, { value: 'ausencia', label: 'Ausências' }, { value: 'correcao', label: 'Correções' }]} value={filter} onChange={(value) => { setFilter(value); setDone(''); }} />}
+      top={<>
+        <TeamPicker teams={teams} team={team} onTeam={onTeam} />
+        <Segmented options={[{ value: 'todos', label: 'Todos' }, { value: 'ferias', label: 'Férias' }, { value: 'ausencia', label: 'Ausências' }, { value: 'correcao', label: 'Correções' }]} value={filter} onChange={(value) => { setFilter(value); setDone(''); }} />
+      </>}
       footer={items.length ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><AppButton variant="secondary" title={chosen.length ? `Recusar (${chosen.length})` : 'Recusar'} disabled={!chosen.length} onPress={() => { setReason(''); setRefusing(true); }} /></View>
@@ -272,24 +405,14 @@ export function TeamRequestsScreen({ ctx, team, onBack }: { ctx: TeamContext; te
         </View>
       ) : undefined}>
       {known && !anyAllowed && items.length ? (
-        <InfoBox tone="warn" title="Sem permissão para aprovar ou recusar" text="Férias, baixas e ausências ficam ativas conforme o administrativo liberar. Até lá, pode ver os pedidos da equipa." />
+        <InfoBox tone="warn" title="Sem permissão para aprovar ou recusar" text="Férias e ausências ficam ativas conforme o administrativo liberar. Até lá, pode ver os pedidos da equipa e dar o seu parecer, e decide o RH." />
       ) : null}
       {done ? <InfoBox text={done} /> : null}
       <ErrorLine>{error}</ErrorLine>
       {loading && !data ? <Loading /> : null}
       {data && !shown.length ? <Muted>Nada por decidir.</Muted> : null}
       {shown.map((item) => (
-        <Pressable key={item.key} accessibilityRole="checkbox" accessibilityState={{ checked: selected.includes(item.key), disabled: !item.canDecide }}
-          accessibilityHint={item.canDecide ? undefined : 'Sem permissão para decidir este pedido.'} disabled={!item.canDecide} onPress={() => toggle(item.key)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: look.card, borderWidth: 1, borderColor: selected.includes(item.key) ? look.blue : look.border, borderRadius: shape.card, padding: 12 }}>
-          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: item.canDecide ? (selected.includes(item.key) ? look.blue : look.muted) : look.lineSoft, backgroundColor: selected.includes(item.key) ? look.blue : item.canDecide ? look.card : look.page }} />
-          <Initials text={item.initials} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: look.ink }}>{item.name}</Text>
-            <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.ink3 }}>{item.kind === 'correcao' ? 'Correção de picagem' : KIND_LABEL[item.kind]}{item.detail ? ` · ${item.detail}` : ''}</Text>
-          </View>
-          <StatusPill label={KIND_LABEL[item.kind]} tone={item.kind === 'ferias' ? 'info' : item.kind === 'ausencia' ? 'neutral' : 'warn'} />
-        </Pressable>
+        <TeamItemCard key={item.key} item={item} selected={selected.includes(item.key)} onToggle={() => toggle(item.key)} onOpinion={() => { setDone(''); setOpining(item); }} />
       ))}
     </Screen>
   );
@@ -297,13 +420,24 @@ export function TeamRequestsScreen({ ctx, team, onBack }: { ctx: TeamContext; te
 
 // ── Ausências da equipa: quem está ausente hoje e os pedidos de ausência (só «Ausência» e datas) ──
 
-export function TeamAbsencesScreen({ ctx, team, onBack }: { ctx: TeamContext; team: TeamRef | null; onBack: () => void }) {
+export function TeamAbsencesScreen({ ctx, teams, team, onTeam, onBack }: TeamPickerProps & { ctx: TeamContext; onBack: () => void }) {
   const today = useTeamLoad<TeamToday>(ctx, () => teamApi.today(ctx.token, ctx.pin, team?.id), [ctx, team?.id]);
   const requests = useTeamLoad<TeamRequests>(ctx, () => teamApi.requests(ctx.token, ctx.pin, team?.id), [ctx, team?.id]);
+  const { perms } = useTeamPermissions(ctx, team?.id ?? null);
+  const [opining, setOpining] = useState<TeamItem | null>(null);
+  const [done, setDone] = useState('');
+  useEffect(() => { setOpining(null); setDone(''); }, [team?.id]);
   const absentToday = (today.data?.membros ?? []).filter((member) => member.estado === 'ausente');
-  const pending = teamItems(requests.data, null).filter((item) => item.kind === 'ausencia');
+  const pending = teamItems(requests.data, perms).filter((item) => item.kind === 'ausencia');
+
+  if (opining) {
+    return <OpinionScreen ctx={ctx} item={opining} onBack={() => setOpining(null)} onSent={(text) => { setOpining(null); setDone(text); requests.reload(); }} />;
+  }
+
   return (
-    <Screen title="Ausências da equipa" subtitle={today.data?.equipa.nome ?? team?.nome} onBack={onBack} refreshing={today.loading && Boolean(today.data)} onRefresh={() => { today.reload(); requests.reload(); }}>
+    <Screen title="Ausências da equipa" subtitle={today.data?.equipa.nome ?? team?.nome} onBack={onBack} refreshing={today.loading && Boolean(today.data)} onRefresh={() => { today.reload(); requests.reload(); }}
+      top={<TeamPicker teams={teams} team={team} onTeam={onTeam} />}>
+      {done ? <InfoBox text={done} /> : null}
       <ErrorLine>{today.error || requests.error}</ErrorLine>
       {today.loading && !today.data ? <Loading /> : null}
       <Muted>Hoje</Muted>
@@ -311,7 +445,7 @@ export function TeamAbsencesScreen({ ctx, team, onBack }: { ctx: TeamContext; te
       {absentToday.map((member) => <ListRow key={member.id} title={member.nome} sub="Ausência" left={<Initials text={member.iniciais} />} right={<StatusPill label="ausência" tone="neutral" />} />)}
       <Muted>Pedidos por decidir</Muted>
       {requests.data && !pending.length ? <Muted>Sem pedidos de ausência.</Muted> : null}
-      {pending.map((item) => <ListRow key={item.key} title={item.name} sub={`Ausência${item.detail ? ` · ${item.detail}` : ''}`} left={<Initials text={item.initials} />} />)}
+      {pending.map((item) => <TeamItemCard key={item.key} item={item} onOpinion={() => { setDone(''); setOpining(item); }} />)}
     </Screen>
   );
 }
@@ -341,7 +475,7 @@ function sumHours(values: (string | null)[] | undefined): string {
   return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`;
 }
 
-export function TeamMapScreen({ ctx, team, onBack, onMember }: { ctx: TeamContext; team: TeamRef | null; onBack: () => void; onMember: (member: { id: string; nome: string }) => void }) {
+export function TeamMapScreen({ ctx, teams, team, onTeam, onBack, onMember }: TeamPickerProps & { ctx: TeamContext; onBack: () => void; onMember: (member: { id: string; nome: string }) => void }) {
   const [view, setView] = useState<'semana' | 'mes'>('semana');
   const [anchor, setAnchor] = useState(new Date());
   const iso = `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, '0')}-${String(anchor.getDate()).padStart(2, '0')}`;
@@ -369,7 +503,10 @@ export function TeamMapScreen({ ctx, team, onBack, onMember }: { ctx: TeamContex
   return (
     <Screen title="Mapa mensal da equipa" subtitle={`${team?.nome ?? week.data?.equipa.nome ?? ''}`} onBack={onBack}
       refreshing={current.loading && Boolean(current.data)} onRefresh={current.reload}
-      top={<Segmented options={[{ value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mês' }]} value={view} onChange={setView} />}>
+      top={<>
+        <TeamPicker teams={teams} team={team} onTeam={onTeam} />
+        <Segmented options={[{ value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mês' }]} value={view} onChange={setView} />
+      </>}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <AppButton variant="link" title="‹" onPress={() => move(-1)} />
         <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: look.ink }}>{title}</Text>

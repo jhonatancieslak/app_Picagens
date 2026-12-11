@@ -10,8 +10,8 @@
 import NetInfo from '@react-native-community/netinfo';
 import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Linking, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { QUEUE_RETRY_MS } from '../config';
@@ -21,7 +21,7 @@ import { fonts } from '../theme';
 import { DEFAULT_UPDATE_URL, isNewer } from '../update';
 import { Dashboard, Me, Session, employeeApi } from './api';
 import { onPushReceived, registerForPush, unregisterPush } from './push';
-import { RefusedPunch, clearEmployeeQueue, flushEmployeeQueue, markRefusedPunchSeen, pendingEmployeePunches, refusedEmployeePunches } from './queue';
+import { RefusedPunch, flushEmployeeQueue, markRefusedPunchSeen, pendingEmployeePunches, refusedEmployeePunches } from './queue';
 import { LocationIntroScreen } from './screens/LocationIntroScreen';
 import { TermosScreen } from './screens/TermosScreen';
 import { parseActivationLink } from './screens/LoginScreen';
@@ -30,6 +30,7 @@ import { AvatarPhoto, useToast } from './ui';
 import { AppShell } from './v2/AppShell';
 import { LoginFlow, Splash } from './v2/LoginFlow';
 import { look, navSpace } from './v2/look';
+import { logoutBlockedText } from './v2/rules';
 
 const SPLASH_MS = 1300;
 
@@ -56,15 +57,23 @@ export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
     return () => clearTimeout(timer);
   }, []);
 
+  const myId = me?.colaborador.id ?? null;
+  // Em ref para `syncQueue` ficar estável (o arranque depende dela e não deve correr de novo quando a pessoa muda).
+  const myIdRef = useRef(myId);
+  myIdRef.current = myId;
+
   /** Fila e recusadas lidas do aparelho (as recusadas nunca se apagam, ficam visíveis ao colaborador). */
   const syncQueue = useCallback(() => {
-    setPending(pendingEmployeePunches());
+    setPending(pendingEmployeePunches(myIdRef.current));
     setRefused(refusedEmployeePunches());
   }, []);
 
+  useEffect(() => { syncQueue(); }, [myId, syncQueue]);
+
+  /** Fecha a sessão. A fila de picagens NUNCA se apaga aqui (decisão do Jhonatan, 11/12): se a sessão caiu (401), as
+   *  picagens ficam no telemóvel e enviam-se quando a mesma pessoa voltar a entrar. */
   const logout = useCallback(async () => {
     if (token) await unregisterPush(token);
-    clearEmployeeQueue();
     await clearSession();
     setMe(null);
     setDashboard(null);
@@ -108,11 +117,27 @@ export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
   }, [token, onAuthError, syncQueue]);
 
   const sendQueue = useCallback(async () => {
-    if (!token || !pendingEmployeePunches()) return;
-    const result = await flushEmployeeQueue(token);
+    if (!token || !pendingEmployeePunches(myId)) return;
+    const result = await flushEmployeeQueue(token, myId);
     syncQueue();
     if (result.sent || result.refused.length) refreshDashboard();
-  }, [token, refreshDashboard, syncQueue]);
+  }, [token, myId, refreshDashboard, syncQueue]);
+
+  /** «Terminar sessão» pedido pela pessoa: com picagens por enviar fica bloqueado (decisão do Jhonatan, 11/12). Antes
+   *  de decidir tenta enviá-las, se houver rede; só com a fila vazia pergunta se quer mesmo sair. */
+  const requestLogout = useCallback(async () => {
+    if (online && pendingEmployeePunches(myId)) await sendQueue();
+    const blocked = logoutBlockedText(pendingEmployeePunches(myId));
+    syncQueue();
+    if (blocked) {
+      Alert.alert('Ainda não pode terminar sessão', blocked, [{ text: 'Entendi' }]);
+      return;
+    }
+    Alert.alert('Terminar sessão?', 'Vai ter de entrar de novo com o código da empresa, o NIF e o PIN.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Terminar sessão', style: 'destructive', onPress: logout },
+    ]);
+  }, [online, myId, sendQueue, syncQueue, logout]);
 
   // Arranque: sessão guardada; depois renova o token (quem usa a app nunca volta a ter de entrar).
   useEffect(() => {
@@ -252,7 +277,8 @@ export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
         onQueued={syncQueue}
         onMeChange={changeMe}
         onSession={startSession}
-        onLogout={logout}
+        onLogout={requestLogout}
+        onAccountDeleted={logout}
         onAuthError={onAuthError}
         banner={banner}
       />

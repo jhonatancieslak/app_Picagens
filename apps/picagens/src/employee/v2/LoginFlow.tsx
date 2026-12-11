@@ -246,7 +246,7 @@ export function LoginFlow({ link, onSession, onKiosk }: { link: string | null; o
 
   if (step === 'email' && company && forgot) {
     return (
-      <Frame title="Verifique o seu email" subtitle="Código enviado" onBack={() => go('esqueci')}
+      <Frame title="Verifique o seu email" subtitle="Código de 6 números enviado por email" onBack={() => go('esqueci')}
         footer={<>
           <AppButton title="Confirmar" busy={busy} disabled={emailCode.length !== EMAIL_CODE_LENGTH} onPress={() => confirmPinCode(emailCode)} />
           <AppButton variant="secondary" title="Reenviar código" onPress={requestPinCode} />

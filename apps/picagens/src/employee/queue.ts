@@ -7,6 +7,7 @@ import { File, Paths } from 'expo-file-system';
 
 import { ApiError, NetworkError } from '../http';
 import { PunchPayload, employeeApi } from './api';
+import { ownsQueuedPunch } from './v2/rules';
 
 interface QueuedPunch extends PunchPayload {
   id: string;
@@ -47,7 +48,8 @@ export function enqueueEmployeePunch(payload: PunchPayload, tappedAt: string = n
   writeQueue([...readQueue(), { ...payload, id: Crypto.randomUUID(), offline_em: tappedAt }]);
 }
 
-export const pendingEmployeePunches = () => readQueue().length;
+/** Picagens por enviar desta pessoa (as de outra pessoa que usou o telemóvel ficam à espera dela). */
+export const pendingEmployeePunches = (colaboradorId?: string | null) => readQueue().filter((item) => ownsQueuedPunch(item, colaboradorId)).length;
 
 export function refusedEmployeePunches(): RefusedPunch[] {
   try {
@@ -72,14 +74,15 @@ export function markRefusedPunchSeen(id: string) {
   writeRefused(refusedEmployeePunches().map((item) => (item.id === id ? { ...item, vista: true } : item)));
 }
 
-/** Envia por ordem. Pára no primeiro erro de rede ou de sessão; recusadas pelo servidor passam da fila para a lista das
- *  recusadas (com o motivo, visível ao colaborador) e são devolvidas para o ecrã avisar (a pessoa pode pedir correção). */
-export async function flushEmployeeQueue(token: string): Promise<{ sent: number; refused: string[] }> {
+/** Envia por ordem as picagens desta pessoa. Pára no primeiro erro de rede ou de sessão; recusadas pelo servidor passam
+ *  da fila para a lista das recusadas (com o motivo, visível ao colaborador) e são devolvidas para o ecrã avisar (a pessoa
+ *  pode pedir correção). As de outra pessoa não se enviam com esta sessão: ficam na fila. */
+export async function flushEmployeeQueue(token: string, colaboradorId?: string | null): Promise<{ sent: number; refused: string[] }> {
   const result = { sent: 0, refused: [] as string[] };
   if (flushing) return result;
   flushing = true;
   try {
-    for (const item of readQueue()) {
+    for (const item of readQueue().filter((queued) => ownsQueuedPunch(queued, colaboradorId))) {
       const { id, ...payload } = item;
       try {
         await employeeApi.punch(token, payload);
@@ -99,8 +102,4 @@ export async function flushEmployeeQueue(token: string): Promise<{ sent: number;
     flushing = false;
   }
   return result;
-}
-
-export function clearEmployeeQueue() {
-  writeQueue([]);
 }
