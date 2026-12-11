@@ -14,6 +14,8 @@ export const CONFIG_REFRESH_MS = 10 * 60 * 1000;
 export const QUEUE_RETRY_MS = 60 * 1000;
 export const ADMIN_SESSION_SECONDS = 15 * 60;
 export const REQUEST_TIMEOUT_MS = 20 * 1000;
+/** Picar e confirmar o local não podem ficar à espera numa rede lenta: passado este tempo a picagem vai para a fila. */
+export const PUNCH_TIMEOUT_MS = 6 * 1000;
 /** Envios com foto em base64 (certificado de baixa): mais tempo em redes móveis lentas. */
 export const UPLOAD_TIMEOUT_MS = 90 * 1000;
 /** Certificado de baixa: lado maior e qualidade JPEG antes de enviar (legível, ~300-600 KB). */

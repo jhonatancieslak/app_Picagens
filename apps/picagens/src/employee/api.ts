@@ -1,6 +1,6 @@
 // Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
 // Cliente da API do colaborador (/api/v1/mobile, doc 43 §3). Mesmas regras da PWA no servidor.
-import { EMPLOYEE_API_URL, UPLOAD_TIMEOUT_MS } from '../config';
+import { EMPLOYEE_API_URL, PUNCH_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from '../config';
 import { createClient } from '../http';
 import type { LicenseState } from '../kiosk/api';
 import type { ServerBadges } from './v2/rules';
@@ -440,8 +440,8 @@ export const employeeApi = {
     request<PinReset>('POST', '/eu/pin/confirmar', { token: codeToken, codigo_email }, token),
   newPin: (token: string) => request<{ pin: string; restantes_hoje: number }>('POST', '/eu/pin', {}, token),
   dashboard: (token: string) => request<Dashboard>('GET', '/painel', undefined, token),
-  checkPlace: (token: string, lat: number, lon: number) => request<PlaceCheck>('POST', '/verificar-local', { lat, lon }, token),
-  punch: (token: string, payload: PunchPayload) => request<{ tipo: PunchType; hora: string }>('POST', '/picar', payload, token),
+  checkPlace: (token: string, lat: number, lon: number) => request<PlaceCheck>('POST', '/verificar-local', { lat, lon }, token, PUNCH_TIMEOUT_MS),
+  punch: (token: string, payload: PunchPayload) => request<{ tipo: PunchType; hora: string }>('POST', '/picar', payload, token, PUNCH_TIMEOUT_MS),
   records: (token: string, ano: number, mes: number) => request<MonthRecords>('GET', `/registos?ano=${ano}&mes=${mes}`, undefined, token),
   confirmVisto: (token: string, visto: Visto, assinatura?: string) =>
     request<{ mensagem: string }>('POST', '/registos/visto', { inicio: visto.inicio, fim: visto.fim, hash: visto.hash, confirmo: true, ...(assinatura ? { assinatura } : {}) }, token),

@@ -130,7 +130,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   return (
     <View style={{ flex: 1, backgroundColor: look.page }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: navSpace(insets.bottom) }}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 230, backgroundColor: 'rgba(96,107,118,0.07)', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 230, backgroundColor: 'rgba(36,55,70,0.14)', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />
         {/* Saudação */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: look.navy, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
@@ -216,7 +216,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
               borderRadius: punchCircle.inner / 2, backgroundColor: look.card, alignItems: 'center', justifyContent: 'center', gap: 6,
               shadowColor: look.navy, shadowOpacity: 0.16, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6,
             }}>
-              <HandTouchIcon size={40} />
+              <HandTouchIcon size={40} color={look.navy} />
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, letterSpacing: 0.6, color: look.navy }}>{busy ? 'A REGISTAR…' : BUTTON_TEXT[mode]}</Text>
             </View>
           </Pressable>
