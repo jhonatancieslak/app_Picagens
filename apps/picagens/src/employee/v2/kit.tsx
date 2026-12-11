@@ -2,10 +2,9 @@
 // Peças do novo layout (canvas «App Picagens — novo layout», 11/12): cabeçalho com «‹», ecrã com rodapé de ações fixo
 // (sempre no mesmo sítio, acima da barra de baixo), botões de 50 px, cartões, separador em pílula, pílulas de estado,
 // caixa de aviso, campo, caixa de confirmação e calendário mensal (domingo primeiro). Um ecrã só junta estas peças.
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, RefreshControl, ScrollView, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useEffect, useRef } from 'react';
 
 import { fonts } from '../../theme';
 import { MONTHS_LONG, WEEK_LETTERS, isoDate, monthTitle } from './dates';
@@ -211,8 +210,22 @@ export function Muted({ children, center }: { children: ReactNode; center?: bool
   return <Text style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: look.ink3, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
 }
 
+/** Carregamento de uma lista (pedido ao servidor): três linhas em skeleton que pulsam, sem spinner (regra da equipa, 11/12). */
 export function Loading() {
-  return <View style={{ paddingVertical: 24, alignItems: 'center' }}><ActivityIndicator color={look.navy} /></View>;
+  const pulse = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <Animated.View accessibilityRole="progressbar" accessibilityLabel="A carregar" style={{ gap: 12, marginTop: 4, opacity: pulse }}>
+      {[0, 1, 2].map((line) => <View key={line} style={{ height: 52, borderRadius: 14, backgroundColor: look.segmentBg }} />)}
+    </Animated.View>
+  );
 }
 
 /** Ecrã de resultado (sucesso, erro): círculo de 84 px, título e texto ao centro (canvas 5, 6, H, I, 21). */
