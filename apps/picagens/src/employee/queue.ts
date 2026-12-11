@@ -12,7 +12,21 @@ interface QueuedPunch extends PunchPayload {
   id: string;
 }
 
+/** Picagem que o servidor recusou ao reenviar: nunca se apaga por causa do erro (regra do Jhonatan, 11/12). Fica visível ao
+ *  colaborador com o motivo; «Entendi» só a marca como vista (continua guardada no aparelho e listada no Histórico). */
+export interface RefusedPunch {
+  id: string;
+  chave?: string;
+  tipo?: PunchPayload['tipo'];
+  /** Hora do toque (ISO). */
+  offline_em?: string;
+  motivo: string;
+  recusada_em: string;
+  vista: boolean;
+}
+
 const indexFile = new File(Paths.document, 'fila_colaborador.json');
+const refusedFile = new File(Paths.document, 'fila_colaborador_recusadas.json');
 let flushing = false;
 
 function readQueue(): QueuedPunch[] {
@@ -35,8 +49,31 @@ export function enqueueEmployeePunch(payload: PunchPayload, tappedAt: string = n
 
 export const pendingEmployeePunches = () => readQueue().length;
 
-/** Envia por ordem. Pára no primeiro erro de rede ou de sessão; recusadas pelo servidor saem da fila
- *  e são devolvidas para o ecrã avisar (a pessoa pode pedir correção). */
+export function refusedEmployeePunches(): RefusedPunch[] {
+  try {
+    return refusedFile.exists ? JSON.parse(refusedFile.textSync()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRefused(items: RefusedPunch[]) {
+  if (!refusedFile.exists) refusedFile.create();
+  refusedFile.write(JSON.stringify(items));
+}
+
+/** Picagem recusada pelo servidor no envio direto: já foi mostrada no ecrã (`vista`), mas fica guardada para o Histórico. */
+export function recordRefusedPunch(payload: PunchPayload, tappedAt: string, motivo: string, vista: boolean) {
+  writeRefused([...refusedEmployeePunches(), { id: Crypto.randomUUID(), chave: payload.chave, tipo: payload.tipo, offline_em: tappedAt, motivo, recusada_em: new Date().toISOString(), vista }]);
+}
+
+/** O colaborador leu o motivo: deixa de aparecer no Início, mas fica guardada. */
+export function markRefusedPunchSeen(id: string) {
+  writeRefused(refusedEmployeePunches().map((item) => (item.id === id ? { ...item, vista: true } : item)));
+}
+
+/** Envia por ordem. Pára no primeiro erro de rede ou de sessão; recusadas pelo servidor passam da fila para a lista das
+ *  recusadas (com o motivo, visível ao colaborador) e são devolvidas para o ecrã avisar (a pessoa pode pedir correção). */
 export async function flushEmployeeQueue(token: string): Promise<{ sent: number; refused: string[] }> {
   const result = { sent: 0, refused: [] as string[] };
   if (flushing) return result;
@@ -49,8 +86,12 @@ export async function flushEmployeeQueue(token: string): Promise<{ sent: number;
         result.sent += 1;
       } catch (error) {
         if (error instanceof NetworkError) break;
+        // Servidor indisponível (502/503/521–523 sem JSON): a picagem fica na fila, como na PWA (doc 148).
+        if (error instanceof ApiError && error.status >= 500) break;
         if (error instanceof ApiError && [401, 426, 429].includes(error.status)) break;
-        result.refused.push(error instanceof ApiError ? error.message : 'Picagem recusada.');
+        const motivo = error instanceof ApiError ? error.message : 'Picagem recusada.';
+        result.refused.push(motivo);
+        writeRefused([...refusedEmployeePunches(), { id, chave: payload.chave, tipo: payload.tipo, offline_em: payload.offline_em, motivo, recusada_em: new Date().toISOString(), vista: false }]);
       }
       writeQueue(readQueue().filter((queued) => queued.id !== id));
     }

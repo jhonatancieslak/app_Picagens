@@ -163,7 +163,7 @@ function Line({ title, sub, right, zebra, onPress }: { title: string; sub: strin
 }
 
 /** Páginas do PDF desenhadas pelo servidor, uma por imagem (sem biblioteca nativa de PDF na app). */
-function PdfPages({ token, base, fallbackImage }: { token: string; base: string; fallbackImage?: string }) {
+export function PdfPages({ token, base, fallbackImage }: { token: string; base: string; fallbackImage?: string }) {
   const [count, setCount] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const headers = { Authorization: `Bearer ${token}`, 'X-App-Versao': appVersion };

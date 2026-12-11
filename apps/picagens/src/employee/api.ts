@@ -323,6 +323,29 @@ export interface TeamRequests {
     pode_decidir?: boolean;
   }[];
   correcoes: { id: string; colaborador_id: string; nome: string; iniciais: string; data: string; tipo: MissingType; hora: string; estado: RequestState }[];
+  /** Correções pedidas por colaboradores da equipa que o chefe autorizado pode decidir (doc 229). */
+  correcoes_colaborador?: TeamCollaboratorCorrection[];
+  /** Servidor ≥ doc 275 (ramo por publicar): faltas/justificações por decidir. O chefe vê só «Ausência» e a data; o tipo nunca se mostra. */
+  ausencias?: { tipo: 'ausencia'; id: string; colaborador_id: string; nome: string; iniciais: string; data: string; pode_decidir?: boolean }[];
+}
+
+/** `GET /equipa/permissoes` (doc 275): o que o administrativo deu a este chefe nesta equipa. Sem permissão os botões ficam desligados. */
+export interface TeamPermissions {
+  equipa: { id: string; nome: string };
+  decidir_pedidos: { ferias: boolean; baixa: boolean; ausencia: boolean };
+  editar_picagens: boolean;
+  picar_pela_equipa: boolean;
+}
+
+/** `POST /equipa/picagens/<id>/editar` (doc 275): resposta com o original e o novo (o motivo fica no servidor). */
+export interface PunchEdit {
+  id: string;
+  picagem_id: string;
+  colaborador_id: string;
+  data: string;
+  original: { tipo: string; hora: string };
+  nova: { tipo: string; hora: string };
+  estado: string;
 }
 
 /** Códigos por dia: P picou · X falta · C correção · F férias · A ausência · H feriado · - folga · null = ainda não. */
@@ -504,8 +527,14 @@ export const teamApi = {
     request<TeamPunches>('GET', `/equipa/picagens${teamQuery(equipa, data ? `data=${encodeURIComponent(data)}` : '')}`, undefined, token, undefined, teamHeaders(pinToken)),
   propose: (token: string, pinToken: string, body: TeamCorrection) =>
     request<{ id: string; mensagem: string }>('POST', '/equipa/correcoes', body, token, undefined, teamHeaders(pinToken)),
-  decideRequest: (token: string, pinToken: string, tipo: TeamRequestType, id: string, aprovar: boolean) =>
-    request<{ ok: boolean; mensagem: string }>('POST', `/equipa/pedidos/${tipo}/${encodeURIComponent(id)}/decidir`, { aprovar }, token, undefined, teamHeaders(pinToken)),
+  /** `nota` = motivo da recusa (o colaborador recebe-o na app). */
+  decideRequest: (token: string, pinToken: string, tipo: TeamRequestType, id: string, aprovar: boolean, nota?: string) =>
+    request<{ ok: boolean; mensagem: string }>('POST', `/equipa/pedidos/${tipo}/${encodeURIComponent(id)}/decidir`, nota ? { aprovar, nota } : { aprovar }, token, undefined, teamHeaders(pinToken)),
+  permissions: (token: string, pinToken: string, equipa?: string | null) =>
+    request<TeamPermissions & { ok: boolean }>('GET', `/equipa/permissoes${teamQuery(equipa)}`, undefined, token, undefined, teamHeaders(pinToken)),
+  /** Editar uma picagem da equipa: só com «Editar picagens»; motivo obrigatório; o original nunca se apaga (doc 275). */
+  editPunch: (token: string, pinToken: string, picagemId: string, body: { tipo: MissingType; hora: string; motivo: string }) =>
+    request<{ ok: boolean; edicao: PunchEdit; mensagem: string }>('POST', `/equipa/picagens/${encodeURIComponent(picagemId)}/editar`, body, token, undefined, teamHeaders(pinToken)),
   opinion: (token: string, pinToken: string, tipo: TeamRequestType, id: string, sentido: OpinionSense) =>
     request<{ mensagem: string }>('POST', `/equipa/pedidos/${tipo}/${encodeURIComponent(id)}/parecer`, { sentido }, token, undefined, teamHeaders(pinToken)),
 };
