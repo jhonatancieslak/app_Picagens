@@ -4,8 +4,8 @@
 // Tocar abre a folha de confirmação: entrada com faixa AMARELA «Arraste para confirmar entrada», saída com faixa VERMELHA.
 // Nada vermelho no botão de picar. Sem rede: aviso e «N picagens por enviar». Localização bloqueada: aviso e o botão continua.
 import * as Location from 'expo-location';
-import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Image, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, Easing, Image, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -44,6 +44,8 @@ interface Props {
   onCorrection: () => void;
 }
 
+/** Duração de uma pulsação do botão «Picar entrada», em ms. */
+const PULSE_MS = 1600;
 const BUTTON_TEXT: Record<PunchMode, string> = { entrada: 'PICAR ENTRADA', saida: 'PICAR SAÍDA', retoma: 'PICAR RETOMA' };
 
 export function HomeScreen({ token, me, dashboard, online, pending, photo, refused, onRefusedSeen, onRefresh, onQueued, onAuthError, onManageTeam, onCorrection }: Props) {
@@ -67,6 +69,16 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   }, [confirming]);
 
   const { mode, canBreak } = nextPunch(dashboard, pending);
+  // Pulso de sinalização: só quando o próximo passo é «Picar entrada» e o botão está ativo.
+  const pulseActive = mode === 'entrada' && !blocked && !busy;
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!pulseActive) return undefined;
+    pulse.setValue(0);
+    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: PULSE_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [pulseActive, pulse]);
   const punches = dashboard?.picagens_hoje ?? [];
   const { entrada, saida } = dayEntryExit(punches);
   const today = dashboard?.semana?.dias.find((day) => day.hoje);
@@ -118,7 +130,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   return (
     <View style={{ flex: 1, backgroundColor: look.page }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: navSpace(insets.bottom) }}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: insets.top - 30, width: 360, height: 360, marginLeft: -180, borderRadius: 180, backgroundColor: 'rgba(96,107,118,0.07)' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 230, backgroundColor: 'rgba(96,107,118,0.07)', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />
         {/* Saudação */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: look.navy, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
@@ -184,6 +196,14 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
             accessibilityHint={blocked ? `Está a ${distanceLabel(place?.distancia ?? 0)} do local de trabalho.` : 'Abre a confirmação.'}
             accessibilityState={{ disabled, busy }} disabled={disabled} onPress={() => setConfirming(true)}
             style={({ pressed }) => ({ width: punchCircle.size, height: punchCircle.size, opacity: blocked ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            {pulseActive ? (
+              <Animated.View pointerEvents="none" style={{
+                position: 'absolute', left: 0, top: 0, width: punchCircle.size, height: punchCircle.size, borderRadius: punchCircle.size / 2,
+                borderWidth: 3, borderColor: look.blue,
+                opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
+                transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }],
+              }} />
+            ) : null}
             <Svg width={punchCircle.size} height={punchCircle.size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
               <Circle cx={punchCircle.size / 2} cy={punchCircle.size / 2} r={ringRadius} fill="none" stroke={look.lineSoft} strokeWidth={punchCircle.ring} />
               {progress > 0 ? (
