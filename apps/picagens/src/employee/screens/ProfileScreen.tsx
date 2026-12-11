@@ -120,7 +120,7 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
 
   return (
     <View style={{ flex: 1 }}>
-      <Header variante="faixaLogo" title="Perfil" subtitle="" onVoltar={onBack}
+      <Header variante="faixa" title="Perfil" subtitle="" onVoltar={onBack}
         right={<Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 }}>
@@ -255,7 +255,7 @@ function MyData({ token, editing, onEdit, onDone, onBack, onAuthError }: {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header variante="faixaLogo" title={editing ? 'Alterar dados' : 'Ver meus dados'} subtitle="" onVoltar={onBack} />
+      <Header variante="faixa" title={editing ? 'Alterar dados' : 'Ver meus dados'} subtitle="" onVoltar={onBack} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
         {!data && !error ? <><Bloco style={{ height: 52 }} /><Bloco style={{ height: 52 }} /><Bloco style={{ height: 52 }} /></> : null}
         {data && !editing ? (
