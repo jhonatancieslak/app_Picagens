@@ -18,7 +18,7 @@ import { RefusedPunch } from '../queue';
 import { dayEntryExit } from '../screens/TodayScreen';
 import { AvatarPhoto } from '../ui';
 import { clockText, hoursAsClock, longDate, secondsText } from './dates';
-import { ClockInIcon, ClockOutIcon, ClockTotalIcon, TouchIcon } from './icons';
+import { ClockOutIcon, ClockTotalIcon, EntryArrowIcon, HandTouchIcon } from './icons';
 import { AppButton, InfoBox } from './kit';
 import { look, navSpace, punchCircle, shape } from './look';
 import { SlideToConfirm } from './SlideToConfirm';
@@ -183,7 +183,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
 
         {/* Entrada · saída · total */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 14 }}>
-          <Stat icon={<ClockInIcon size={28} />} value={entrada ?? '—'} label="Entrada" />
+          <Stat icon={<EntryArrowIcon size={28} />} value={entrada ?? '—'} label="Entrada" />
           <Stat icon={<ClockOutIcon size={28} />} value={saida ?? '—'} label="Saída" />
           <Stat icon={<ClockTotalIcon size={28} />} value={hoursAsClock(dashboard?.horas_hoje)} label="Total de horas" green />
         </View>
@@ -216,7 +216,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
               borderRadius: punchCircle.inner / 2, backgroundColor: look.card, alignItems: 'center', justifyContent: 'center', gap: 6,
               shadowColor: look.navy, shadowOpacity: 0.16, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6,
             }}>
-              <TouchIcon size={56} color={look.navy} />
+              <HandTouchIcon size={40} />
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, letterSpacing: 0.6, color: look.navy }}>{busy ? 'A REGISTAR…' : BUTTON_TEXT[mode]}</Text>
             </View>
           </Pressable>
