@@ -12,7 +12,7 @@ import { AppState } from 'react-native';
 import { ApiError, NetworkError } from '../../http';
 import { confirmBiometric, getBiometricEnabled } from '../biometric';
 import { Dashboard, Me, PlaceCheck, PunchPayload, PunchType, employeeApi } from '../api';
-import { Fix, addressOf, isFreshFix, readPosition, watchPosition } from '../location';
+import { Fix, addressOf, isFreshFix, isPickableFix, quickPosition, readPosition, watchPosition } from '../location';
 import { enqueueEmployeePunch, recordRefusedPunch } from '../queue';
 
 const RECHECK_METERS = 15;
@@ -72,13 +72,18 @@ export function usePunch({ token, me, online, onQueued, onSent, onAuthError }: {
     if (!online || (!force && previous && metersBetween(previous.fix, next) < RECHECK_METERS && Date.now() - previous.at < RECHECK_MS)) return;
     lastCheck.current = { fix: next, at: Date.now() };
     try {
-      setPlace(await employeeApi.checkPlace(token, next.lat, next.lon));
+      const check = await employeeApi.checkPlace(token, next.lat, next.lon);
+      // Só a resposta da posição mais recente conta (uma posição rápida antiga não pode sobrepor a precisa).
+      if (lastCheck.current?.fix === next) setPlace(check);
     } catch (error) {
       onAuthError(error);
     }
   }, [online, token, onAuthError]);
 
   const locate = useCallback(async () => {
+    // Primeiro a posição já guardada (mapa logo); a leitura com precisão segue e substitui-a.
+    const quick = await quickPosition();
+    if (quick) applyFix(quick, true);
     const result = await readPosition();
     if ('error' in result) {
       setFixProblem(result.error);
@@ -119,7 +124,7 @@ export function usePunch({ token, me, online, onQueued, onSent, onAuthError }: {
     const tappedAt = new Date().toISOString();
     setBusy(true);
     try {
-      const position = isFreshFix(fix) ? { fix } : await readPosition();
+      const position = isFreshFix(fix) && isPickableFix(fix) ? { fix } : await readPosition();
       let payload: PunchPayload = { chave: Crypto.randomUUID(), colaborador_id: me.colaborador.id, ...(wanted ? { tipo: wanted } : {}) };
       if ('fix' in position) {
         const taken = position.fix;

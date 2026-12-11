@@ -1,6 +1,6 @@
 // Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
-// Painel (canvas 2 e 2b; regra do Jhonatan, 11/12): cartões quadrados pequenos em 3 colunas, ícone grande ao centro sobre
-// uma base azul suave, sem scroll na página principal (a altura dos cartões ajusta-se ao ecrã). Documentos, pedidos,
+// Painel (canvas 2 e 2b; regra do Jhonatan, 11/12): cartões quadrados pequenos em 3 colunas, fundo azul-escuro como a barra
+// de baixo, ícone branco ao centro sobre uma base mais escura, sem scroll na página principal (a altura dos cartões ajusta-se ao ecrã). Documentos, pedidos,
 // equipa, sobre a app, etc. vivem aqui. O chefe vê primeiro os cartões da equipa. «Sair» no canto termina a sessão.
 import { ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -74,18 +74,18 @@ export function PanelScreen({ chefe, badges, onOpen, onLogout }: { chefe: boolea
             return (
               <Pressable key={target} accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge} por ver` : label} onPress={() => onOpen(target)}
                 style={({ pressed }) => ({
-                  width: tileWidth || '31%', height: tileHeight, backgroundColor: look.card, borderWidth: 1, borderColor: look.border, borderRadius: shape.card,
+                  width: tileWidth || '31%', height: tileHeight, backgroundColor: look.navy, borderRadius: shape.card,
                   paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: compact ? 4 : 8, opacity: pressed ? 0.8 : 1,
                 })}>
-                <View style={{ width: compact ? 40 : panelGrid.iconBase, height: compact ? 40 : panelGrid.iconBase, borderRadius: shape.iconBase, backgroundColor: look.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={compact ? 24 : panelGrid.icon} color={look.blue} />
+                <View style={{ width: compact ? 40 : panelGrid.iconBase, height: compact ? 40 : panelGrid.iconBase, borderRadius: shape.iconBase, backgroundColor: look.navActive, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon size={compact ? 24 : panelGrid.icon} color="#fff" />
                   {badge ? (
-                    <View style={{ position: 'absolute', top: -5, right: -7, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: look.red, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ position: 'absolute', top: -5, right: -7, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: look.red, borderWidth: 2, borderColor: look.navy, alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 10.5, color: '#fff' }}>{badge}</Text>
                     </View>
                   ) : null}
                 </View>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 14.5, color: look.ink, textAlign: 'center' }}>{label}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 14.5, color: '#fff', textAlign: 'center' }}>{label}</Text>
               </Pressable>
             );
           })}

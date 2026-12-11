@@ -32,6 +32,20 @@ const toFix = (position: Location.LocationObject): Fix => ({
 
 export type FixResult = { fix: Fix } | { error: 'denied' | 'disabled' | 'unavailable' };
 
+/** Posição já guardada pelo sistema, sem esperar pelo GPS nem pela precisão: só para mostrar o mapa logo ao abrir.
+ * Não serve para picar (ver `isPickableFix`). */
+export async function quickPosition(): Promise<Fix | null> {
+  try {
+    const last = await Location.getLastKnownPositionAsync({ maxAge: STALE_FIX_MAX_AGE_MS });
+    return last ? toFix(last) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Só uma posição com a precisão exigida (±100 m) pode ser reutilizada para picar sem nova leitura. */
+export const isPickableFix = (fix: Fix): boolean => fix.accuracy <= RECENT_FIX_MAX_ERROR_M;
+
 export async function readPosition(): Promise<FixResult> {
   const permission = await Location.requestForegroundPermissionsAsync();
   if (!permission.granted) return { error: 'denied' };
