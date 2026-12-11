@@ -2,6 +2,8 @@
 // Novo layout da app (canvas «App Picagens — novo layout», 11/12/2026): medidas e cores num só sítio.
 // Cores dos tokens (design/tokens.json → src/tokens.ts). Só as que os tokens não têm vêm do canvas e estão marcadas
 // «canvas» (registadas no doc 278 §5 para entrarem nos tokens).
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { tokens } from '../../tokens';
 
 const { cores, coresPainel } = tokens;
@@ -45,6 +47,8 @@ export const look = {
 export const nav = { height: 64, side: 16, bottom: 20 } as const;
 /** Espaço livre por baixo do conteúdo para a barra nunca tapar nada. */
 export const navSpace = (bottomInset: number) => nav.height + nav.bottom + bottomInset + 20;
+/** Espaço por baixo da barra de navegação (para o fim de qualquer lista não ficar tapado). */
+export const useNavSpace = () => navSpace(useSafeAreaInsets().bottom);
 
 /** Botões fixos do rodapé: sempre no mesmo sítio, logo acima da barra de baixo (canvas: bottom 96). */
 export const footer = { gap: 10, aboveNav: 12, buttonHeight: 50 } as const;

@@ -8,6 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyIcon, LockIcon, ShieldIcon, DocumentIcon, UserIcon } from '../../components/icons';
 import { Bloco } from '../../components/Skeleton';
@@ -17,6 +18,7 @@ import { LegalDocument, Me, ProfileData, employeeApi } from '../api';
 import { getKeepSession, saveKeepSession } from '../storage';
 import { biometricAvailable, confirmBiometric, getBiometricEnabled, saveBiometricEnabled } from '../biometric';
 import { Avatar, AvatarPhoto, BarraRodape, Button, ErrorText, Field, Header, Muted, Toggle } from '../ui';
+import { useNavSpace } from '../v2/look';
 
 const PHOTO_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7, base64: true };
 const errorText = (exc: unknown) => (exc instanceof NetworkError ? 'Sem ligação à internet. Tente de novo.' : exc instanceof ApiError ? exc.message : 'Não foi possível concluir. Tente de novo.');
@@ -42,6 +44,7 @@ interface Props {
 type View_ = 'main' | 'dados' | 'alterar' | 'termos' | 'privacidade' | 'apagar';
 
 export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pending, onBack, onLogout, onAccountDeleted, onForgotPin, onPin }: Props) {
+  const navPad = useNavSpace();
   const [view, setView] = useState<View_>('main');
   const [keep, setKeep] = useState(true);
   const [choosingPhoto, setChoosingPhoto] = useState(false);
@@ -122,7 +125,7 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
     <View style={{ flex: 1 }}>
       <Header variante="faixa" title="Perfil" subtitle="" onVoltar={onBack}
         right={<Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24, gap: 6 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: navPad, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 }}>
           <Avatar name={me.colaborador.nome} count={0} size={60} photo={photo} onPress={() => setChoosingPhoto(!choosingPhoto)} />
           <View style={{ flex: 1 }}>
@@ -210,6 +213,7 @@ function MenuRow({ icon, label, onPress, danger, last }: { icon: ReactNode; labe
 function MyData({ token, editing, onEdit, onDone, onBack, onAuthError }: {
   token: string; editing: boolean; onEdit: () => void; onDone: () => void; onBack: () => void; onAuthError: (error: unknown) => boolean;
 }) {
+  const navPad = useNavSpace();
   const [data, setData] = useState<ProfileData | null>(null);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -256,7 +260,7 @@ function MyData({ token, editing, onEdit, onDone, onBack, onAuthError }: {
   return (
     <View style={{ flex: 1 }}>
       <Header variante="faixa" title={editing ? 'Alterar dados' : 'Ver meus dados'} subtitle="" onVoltar={onBack} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: navPad, gap: 14 }} keyboardShouldPersistTaps="handled">
         {!data && !error ? <><Bloco style={{ height: 52 }} /><Bloco style={{ height: 52 }} /><Bloco style={{ height: 52 }} /></> : null}
         {data && !editing ? (
           <View style={{ backgroundColor: colors.surface, borderRadius: 6, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
@@ -294,6 +298,7 @@ function MyData({ token, editing, onEdit, onDone, onBack, onAuthError }: {
 
 /** Ler os termos de uso e a política de privacidade (artboard p2311-termos-leitura): aviso de versão e texto a deslizar. */
 function Legal({ token, which, onBack, onAuthError }: { token: string; which: 'termos' | 'privacidade'; onBack: () => void; onAuthError: (error: unknown) => boolean }) {
+  const navPad = useNavSpace();
   const [doc, setDoc] = useState<LegalDocument | null>(null);
   const [error, setError] = useState('');
 
@@ -304,7 +309,7 @@ function Legal({ token, which, onBack, onAuthError }: { token: string; which: 't
   return (
     <View style={{ flex: 1 }}>
       <Header variante="faixaLogo" title={which === 'termos' ? 'Termos de uso' : 'Política de privacidade'} subtitle="" onVoltar={onBack} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 12 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: navPad, gap: 12 }}>
         {!doc && !error ? <><Bloco style={{ height: 40 }} /><Bloco style={{ height: 14, width: '90%' }} /><Bloco style={{ height: 14, width: '80%' }} /><Bloco style={{ height: 14, width: '85%' }} /></> : null}
         {doc ? (
           <>
@@ -327,6 +332,7 @@ function Legal({ token, which, onBack, onAuthError }: { token: string; which: 't
 
 /** Apagar minha conta: diz o que fica guardado (lei) e pede o PIN. Ao concluir a sessão termina. */
 function DeleteAccount({ token, onBack, onDeleted, onAuthError }: { token: string; onBack: () => void; onDeleted: () => void; onAuthError: (error: unknown) => boolean }) {
+  const navPad = useNavSpace();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -348,7 +354,7 @@ function DeleteAccount({ token, onBack, onDeleted, onAuthError }: { token: strin
   return (
     <View style={{ flex: 1 }}>
       <Header variante="faixaLogo" title="Apagar minha conta" subtitle="" onVoltar={onBack} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: navPad, gap: 14 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.dangerIconBg, alignItems: 'center', justifyContent: 'center' }}>
             <LockIcon size={24} color={colors.dangerIconInk} />
