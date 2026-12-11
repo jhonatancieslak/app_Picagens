@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { CheckMark, CrossMark } from '../v2/icons';
 
 import { ApiError, NetworkError, appVersion } from '../../http';
 import { colors, fonts } from '../../theme';
@@ -78,7 +79,7 @@ export function ReportsScreen({ token, avatar, onBack, onAuthError }: { token: s
       <Frame title="Relatórios" avatar={avatar} onBack={onBack}>
         <Center>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.okIconBg, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 40, color: colors.ok }}>✓</Text>
+            <CheckMark size={40} color={colors.ok} />
           </View>
           <Text style={titleStyle}>Relatório gerado</Text>
           <Text style={bodyStyle}>{view?.titulo} de {view?.periodo}. O ficheiro foi descarregado.</Text>
@@ -96,7 +97,7 @@ export function ReportsScreen({ token, avatar, onBack, onAuthError }: { token: s
       <Frame title="Relatórios" avatar={avatar} onBack={onBack}>
         <Center>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.dangerIconBg, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 40, color: colors.dangerIconInk }}>✕</Text>
+            <CrossMark size={40} color={colors.dangerIconInk} />
           </View>
           <Text style={titleStyle}>Não foi possível gerar</Text>
           <Text style={bodyStyle}>{message || 'Sem ligação ou o servidor não respondeu. Tente mais tarde. Os seus registos estão guardados.'}</Text>
@@ -160,7 +161,7 @@ export function ReportsScreen({ token, avatar, onBack, onAuthError }: { token: s
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink }}>{item.titulo}</Text>
                 <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink3, marginTop: 2 }}>{item.sub}</Text>
               </View>
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: selected ? 18 : 20, color: selected ? colors.ok : colors.ink3 }}>{selected ? '✓' : '›'}</Text>
+              {selected ? <CheckMark size={18} color={colors.ok} /> : <Text style={{ fontFamily: fonts.bodyBold, fontSize: 20, color: colors.ink3 }}>›</Text>}
             </Pressable>
           );
         })}
@@ -211,7 +212,7 @@ function PeriodSheet({ visible, options, choice, onClose, onPick }: { visible: b
               onPress={() => (isCustom ? setCustom(true) : onPick({ tipo: choice.tipo, periodo: item.chave }))}
               style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 52, borderBottomWidth: isCustom ? 0 : 1, borderBottomColor: colors.line }}>
               <Text style={{ fontFamily: selected ? fonts.bodyBold : fonts.bodyMedium, fontSize: 16, color: colors.ink }}>{item.detalhe ? `${item.nome} · ${item.detalhe.replace(/^Esta semana, /, '')}` : item.nome}</Text>
-              {selected ? <Text style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: colors.band }}>✓</Text> : null}
+              {selected ? <CheckMark size={18} color={colors.band} /> : null}
             </Pressable>
           );
         })}

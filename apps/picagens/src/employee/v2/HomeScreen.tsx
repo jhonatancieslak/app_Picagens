@@ -6,6 +6,7 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Image, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -46,7 +47,7 @@ interface Props {
 
 /** Duração de uma pulsação do botão «Picar entrada», em ms. */
 const PULSE_MS = 1600;
-const BUTTON_TEXT: Record<PunchMode, string> = { entrada: 'PICAR ENTRADA', saida: 'PICAR SAÍDA', retoma: 'PICAR RETOMA' };
+const BUTTON_TEXT: Record<PunchMode, string> = { entrada: 'Picar entrada', saida: 'Picar saída', retoma: 'Picar retoma' };
 
 export function HomeScreen({ token, me, dashboard, online, pending, photo, refused, onRefusedSeen, onRefresh, onQueued, onAuthError, onManageTeam, onCorrection }: Props) {
   const insets = useSafeAreaInsets();
@@ -214,10 +215,10 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
             <View style={{
               position: 'absolute', left: (punchCircle.size - punchCircle.inner) / 2, top: (punchCircle.size - punchCircle.inner) / 2, width: punchCircle.inner, height: punchCircle.inner,
               borderRadius: punchCircle.inner / 2, backgroundColor: look.card, alignItems: 'center', justifyContent: 'center', gap: 6,
-              shadowColor: look.navy, shadowOpacity: 0.16, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6,
+              shadowColor: '#000000', shadowOpacity: 0.1, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 4,
             }}>
               <HandTouchIcon size={40} color={look.navy} />
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, letterSpacing: 0.6, color: look.navy }}>{busy ? 'A REGISTAR…' : BUTTON_TEXT[mode]}</Text>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: look.navy }}>{busy ? 'A registar…' : BUTTON_TEXT[mode]}</Text>
             </View>
           </Pressable>
           {blocked ? <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.ink3, marginTop: 8, textAlign: 'center', paddingHorizontal: 32 }}>Está a {distanceLabel(place?.distancia ?? 0)} do local{place?.raio ? `. Tem de estar a menos de ${place.raio} m` : ''}.</Text> : null}

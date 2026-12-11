@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { CheckMark } from '../v2/icons';
 
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
 import { SignaturePad } from '../../components/SignaturePad';
@@ -311,7 +312,7 @@ function SignFlow({ token, me, avatar, target, onBack, onSigned, onAuthError }: 
       ) : <ActivityIndicator color={colors.band} />}
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} onPress={() => setAccepted(!accepted)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: accepted ? colors.ok : colors.band, backgroundColor: accepted ? colors.ok : colors.surface, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-          {accepted ? <Text style={{ color: colors.surface, fontFamily: fonts.bodyBold, fontSize: 14 }}>✓</Text> : null}
+          {accepted ? <CheckMark size={14} color={colors.surface} /> : null}
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.ink }}>Li o documento e concordo com o seu conteúdo.</Text>
       </Pressable>

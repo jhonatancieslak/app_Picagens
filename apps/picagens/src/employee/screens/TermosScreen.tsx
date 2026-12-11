@@ -1,6 +1,7 @@
 // Termos e política ao entrar (canvas aprovado 24/11, «Aceitar termos ao entrar»). Enquanto a versão atual não for aceite, não se avança.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { CheckMark } from '../v2/icons';
 
 import { employeeApi } from '../api';
 import { colors, fonts } from '../../theme';
@@ -14,7 +15,7 @@ function Aceite({ titulo, texto, marcado, onToggle }: { titulo: string; texto: s
     <Pressable onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked: marcado }}
       style={{ flexDirection: 'row', gap: 14, padding: 16, borderRadius: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
       <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: marcado ? colors.ok : colors.ink, backgroundColor: marcado ? colors.ok : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-        {marcado ? <Text style={{ color: '#fff', fontFamily: fonts.bodyBold }}>✓</Text> : null}
+        {marcado ? <CheckMark size={14} color="#fff" /> : null}
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink }}>{titulo}</Text>

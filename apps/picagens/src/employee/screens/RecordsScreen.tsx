@@ -4,6 +4,7 @@
 // pedido de correção (2.3.0: na 2.2.0 o "Corrigir" não fazia nada, doc 53 §3); o gestor aprova no painel.
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { CheckMark } from '../v2/icons';
 
 import { ApiError, NetworkError } from '../../http';
 import { RegistosSkeleton } from '../../components/Skeleton';
@@ -345,7 +346,7 @@ function VistoCard({ token, visto, declaration, onConfirmed, onAuthError, onSign
           ))}
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => setChecked(!checked)} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 4 }}>
             <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: checked ? colors.band : colors.line, backgroundColor: checked ? colors.band : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-              {checked ? <Text style={{ color: '#fff', fontFamily: fonts.bodyBold, fontSize: 13 }}>✓</Text> : null}
+              {checked ? <CheckMark size={13} color="#fff" /> : null}
             </View>
             <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.ink }}>{declaration}</Text>
           </Pressable>
