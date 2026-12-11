@@ -158,7 +158,7 @@ export function AppShell(props: Props) {
           onLogout={confirmLogout} onAccountDeleted={props.onAccountDeleted} onForgotPin={() => push({ name: 'forgotPin' })} onPin={() => push({ name: 'pin' })} />;
       case 'meusDocumentos': return <MyDocumentsScreen {...common} onBack={pop} onView={signOrView.onView} />;
       case 'pedirFerias': return <VacationRequestScreen {...common} onBack={pop} onPanel={goPanel} onOpenRequests={() => replace({ name: 'panel', target: 'pedidos' })} />;
-      case 'pedirAusencia': return <AbsenceRequestScreen onBack={pop} />;
+      case 'pedirAusencia': return <AbsenceRequestScreen {...common} onBack={pop} onDone={goPanel} />;
       case 'pedirBaixa': return <SickLeaveScreen {...common} onBack={pop} onDone={goPanel} />;
       case 'correcoes': return <CorrectionScreen {...common} onBack={pop} />;
       case 'pedidos': return <RequestsListScreen {...common} onBack={pop} />;

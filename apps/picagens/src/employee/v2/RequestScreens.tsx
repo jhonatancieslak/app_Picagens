@@ -232,20 +232,63 @@ export function SickLeaveScreen({ token, onBack, onDone, onAuthError }: { token:
   );
 }
 
-// ── Pedir ausência (canvas 17): sem endpoint no servidor para o colaborador ──
+// ── Pedir ausência: datas com calendário (como a baixa), tipo e motivo; o chefe dá parecer e o RH decide ──
 
 const ABSENCE_TYPES = ['Consulta', 'Falta justificada', 'Outro'] as const;
 
-export function AbsenceRequestScreen({ onBack }: { onBack: () => void }) {
+export function AbsenceRequestScreen({ token, onBack, onDone, onAuthError }: { token: string; onBack: () => void; onDone: () => void; onAuthError: Auth }) {
+  const today = new Date();
   const [type, setType] = useState<(typeof ABSENCE_TYPES)[number]>('Falta justificada');
   const [reason, setReason] = useState('');
+  const [start, setStart] = useState(isoDate(today));
+  const [end, setEnd] = useState(isoDate(today));
+  const [picking, setPicking] = useState<'start' | 'end' | null>(null);
+  const [month, setMonth] = useState(monthOf(today));
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+
+  async function send() {
+    setSending(true);
+    setError('');
+    try {
+      await employeeApi.requestAbsence(token, { data_inicio: start, data_fim: end, tipo: type, ...(reason.trim() ? { motivo: reason.trim() } : {}) });
+      setSent(true);
+    } catch (exc) {
+      if (!onAuthError(exc)) setError(errorText(exc));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <Screen title="Pedir ausência" onBack={onDone} footer={<AppButton title="Voltar ao Painel" onPress={onDone} />}>
+        <ResultHero tone="ok" title="Pedido enviado" text={`Ausência de ${periodText(fromIso(start), fromIso(end))}. O RH decide e avisamo-lo.`} />
+      </Screen>
+    );
+  }
+
   return (
     <Screen title="Pedir ausência" subtitle={type} onBack={onBack}
-      footer={<AppButton title="Enviar pedido" disabled accessibilityHint="Ainda não disponível: o servidor não recebe pedidos de ausência pela app." onPress={() => undefined} />}>
-      <InfoBox tone="warn" title="Ainda não disponível na app" text="O pedido de ausência pela app está a ser preparado. Até lá, fale com o RH ou com o seu chefe." />
+      footer={<AppButton title={sending ? 'A enviar…' : 'Enviar pedido'} busy={sending} disabled={end < start} onPress={send} />}>
       <Muted>Tipo</Muted>
       <Segmented inset={false} options={ABSENCE_TYPES.map((value) => ({ value, label: value }))} value={type} onChange={setType} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <FieldBox style={{ flex: 1 }} label="Primeiro dia" value={dayChip(fromIso(start))} active={picking === 'start'} onPress={() => setPicking(picking === 'start' ? null : 'start')} />
+        <FieldBox style={{ flex: 1 }} label="Último dia" value={dayChip(fromIso(end))} active={picking === 'end'} onPress={() => setPicking(picking === 'end' ? null : 'end')} />
+      </View>
+      {picking ? (
+        <MonthCalendar year={month.year} month={month.month} onMove={(delta) => setMonth(moveMonth(month, delta))}
+          mark={(iso) => (iso === start || iso === end ? 'selected' : iso > start && iso < end ? 'range' : null)}
+          disabledDay={(iso) => (picking === 'end' ? iso < start : false)}
+          onDay={(iso) => {
+            if (picking === 'start') { setStart(iso); if (end < iso) setEnd(iso); } else { setEnd(iso); }
+            setPicking(null);
+          }} />
+      ) : null}
       <TextField label="Motivo (opcional)" value={reason} onChangeText={setReason} placeholder="Ex.: consulta de rotina" maxLength={300} />
+      <ErrorLine>{error}</ErrorLine>
       <Muted>O chefe e o RH veem o pedido. Não desconta férias.</Muted>
     </Screen>
   );
@@ -292,18 +335,21 @@ export function RequestsListScreen({ token, onBack, onAuthError }: { token: stri
 
   return (
     <Screen title="Pedidos" onBack={onBack} refreshing={loading && Boolean(data)} onRefresh={load}
-      top={<Segmented options={[{ value: 'todos', label: 'Todos' }, { value: 'pendentes', label: 'Pendentes' }, { value: 'aprovados', label: 'Aprovados' }, { value: 'rejeitados', label: 'Rejeitados' }]} value={filter} onChange={setFilter} />}
-      footer={cancelling ? <>
-        <AppButton title={busy ? 'A cancelar…' : 'Sim, cancelar o pedido'} busy={busy} onPress={cancel} />
-        <AppButton variant="secondary" title="Não" onPress={() => setCancelling(null)} />
-      </> : undefined}>
-      {cancelling ? <InfoBox tone="warn" title="Cancelar este pedido?" text={cancelling.titulo} /> : null}
+      top={<Segmented options={[{ value: 'todos', label: 'Todos' }, { value: 'pendentes', label: 'Pendentes' }, { value: 'aprovados', label: 'Aprovados' }, { value: 'rejeitados', label: 'Rejeitados' }]} value={filter} onChange={setFilter} />}>
+      {cancelling ? (
+        // Confirmação dentro da lista (não no rodapé): não cobre os pedidos nem fica por cima da barra de baixo.
+        <View style={{ gap: 10 }}>
+          <InfoBox tone="warn" title="Cancelar este pedido?" text={cancelling.titulo} />
+          <AppButton title={busy ? 'A cancelar…' : 'Sim, cancelar o pedido'} busy={busy} onPress={cancel} />
+          <AppButton variant="secondary" title="Não" onPress={() => setCancelling(null)} />
+        </View>
+      ) : null}
       <ErrorLine>{error}</ErrorLine>
       {loading && !data ? <Loading /> : null}
       {data && !lines.length ? <Muted>Sem pedidos neste filtro.</Muted> : null}
       {lines.map((line) => (
         <ListRow key={`${line.tipo}-${line.id}`} title={line.titulo} sub={line.pode_cancelar ? `${line.sub} · toque para cancelar` : line.sub}
-          left={<IconBase>{line.tipo === 'ferias' ? <SunIcon size={22} color={look.blue} /> : <MedicalIcon size={22} color={look.blue} />}</IconBase>}
+          left={<IconBase>{line.tipo === 'ferias' ? <SunIcon size={22} color={look.blue} /> : line.tipo === 'correcao' ? <PenClockIcon size={22} color={look.blue} /> : line.tipo === 'ausencia' ? <CalendarOffIcon size={22} color={look.blue} /> : <MedicalIcon size={22} color={look.blue} />}</IconBase>}
           right={<StatusPill label={line.estado_texto} tone={TONE[line.tom] ?? 'warn'} />}
           onPress={line.pode_cancelar ? () => setCancelling(line) : undefined} />
       ))}

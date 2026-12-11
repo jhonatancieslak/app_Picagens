@@ -209,7 +209,7 @@ export type RequestState = 'pendente' | 'aprovada' | 'rejeitada';
 
 /** Linha da lista de Pedidos (servidor: o mesmo serviço da PWA). `tom`: espera | ok | nao. */
 export interface RequestLine {
-  tipo: 'ferias' | 'baixa'; id: string; titulo: string; sub: string; estado: RequestState; estado_texto: string; tom: string;
+  tipo: 'ferias' | 'baixa' | 'ausencia' | 'correcao'; id: string; titulo: string; sub: string; estado: RequestState; estado_texto: string; tom: string;
   pode_alterar: boolean; inicio_iso: string; fim_iso: string;
   /** Só por decidir (doc 253): o próprio colaborador pode cancelar. */
   pode_cancelar?: boolean;
@@ -447,7 +447,7 @@ export const employeeApi = {
     request<{ mensagem: string }>('POST', '/registos/visto', { inicio: visto.inicio, fim: visto.fim, hash: visto.hash, confirmo: true, ...(assinatura ? { assinatura } : {}) }, token),
   requests: (token: string) => request<Requests>('GET', '/pedidos', undefined, token),
   /** Cancela um pedido do próprio ainda por decidir (doc 253). */
-  cancelRequest: (token: string, tipo: 'ferias' | 'baixa', id: string) =>
+  cancelRequest: (token: string, tipo: RequestLine['tipo'], id: string) =>
     request<{ ok: boolean; mensagem: string }>('POST', `/pedidos/${tipo}/${encodeURIComponent(id)}/cancelar`, {}, token),
   /** «Meu horário»: a semana do próprio; `semana` = qualquer dia dessa semana (AAAA-MM-DD), sem ele a de hoje. */
   schedule: (token: string, semana?: string) =>
@@ -458,6 +458,9 @@ export const employeeApi = {
   requestVacation: (token: string, data_inicio: string, data_fim: string, tipo_ferias_id?: string) =>
     request<{ id: string; mensagem: string }>('POST', '/pedidos/ferias', { data_inicio, data_fim, tipo_ferias_id }, token),
   requestSickLeave: (token: string, body: SickLeaveBody) => request<{ id: string; mensagem: string }>('POST', '/pedidos/baixa', body, token, UPLOAD_TIMEOUT_MS),
+  /** «Pedir ausência»: datas AAAA-MM-DD, tipo do artboard (Consulta, Falta justificada, Outro) e motivo opcional. */
+  requestAbsence: (token: string, body: { data_inicio: string; data_fim: string; tipo: string; motivo?: string }) =>
+    request<{ ok: boolean; id: string; mensagem: string }>('POST', '/pedidos/ausencia', body, token),
   documents: (token: string) => request<Documents>('GET', '/documentos', undefined, token),
   reportOptions: (token: string) => request<ReportOptions>('GET', '/relatorios', undefined, token),
   reportView: (token: string, choice: ReportChoice) => request<ReportView & { ok: boolean }>('GET', `/relatorios/ver?${reportQuery(choice)}`, undefined, token),
