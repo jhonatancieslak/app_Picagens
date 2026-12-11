@@ -360,13 +360,37 @@ export function RequestsListScreen({ token, onBack, onAuthError }: { token: stri
 
 // ── Alterações (canvas 8): sem endpoint no servidor ──
 
-export function ChangesScreen({ onBack }: { onBack: () => void }) {
+export function ChangesScreen({ token, onBack, onAuthError }: { token: string; onBack: () => void; onAuthError: Auth }) {
   const [filter, setFilter] = useState<'todas' | 'ferias' | 'picagens'>('todas');
+  const [data, setData] = useState<Requests | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try { setData(await employeeApi.requests(token)); } catch (exc) { if (!onAuthError(exc)) setError(errorText(exc)); } finally { setLoading(false); }
+  }, [token, onAuthError]);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Alterações = pedidos já aprovados (férias, ausências, baixas e correções de picagem), do mesmo serviço da lista de Pedidos.
+  const alteracoes = [...(data?.proximos ?? []), ...(data?.passados ?? [])]
+    .filter((line) => line.estado === 'aprovada')
+    .filter((line) => filter === 'todas' || (filter === 'ferias' ? line.tipo === 'ferias' : line.tipo === 'correcao'));
+
   return (
-    <Screen title="Alterações" onBack={onBack}
+    <Screen title="Alterações" onBack={onBack} refreshing={loading && Boolean(data)} onRefresh={load}
       top={<Segmented options={[{ value: 'todas', label: 'Todas' }, { value: 'ferias', label: 'Férias' }, { value: 'picagens', label: 'Picagens' }]} value={filter} onChange={setFilter} />}>
-      <ListRow title="Ainda não disponível" sub="A lista de férias e picagens alteradas está a ser preparada. Os avisos de alteração chegam em Mensagens."
-        left={<IconBase><HistoryIcon size={22} color={look.blue} /></IconBase>} />
+      <ErrorLine>{error}</ErrorLine>
+      {loading && !data ? <Loading /> : null}
+      {data && !alteracoes.length ? <Muted>Ainda não há alterações aprovadas.</Muted> : null}
+      {alteracoes.map((line) => (
+        <ListRow key={`${line.tipo}-${line.id}`} title={line.titulo} sub={line.sub}
+          left={<IconBase>{line.tipo === 'ferias' ? <SunIcon size={22} color={look.blue} /> : <PenClockIcon size={22} color={look.blue} />}</IconBase>}
+          right={<StatusPill label={line.estado_texto} tone={TONE[line.tom] ?? 'ok'} />} />
+      ))}
+      <Muted>Os avisos de alteração também chegam em Mensagens.</Muted>
     </Screen>
   );
 }

@@ -162,7 +162,7 @@ export function AppShell(props: Props) {
       case 'pedirBaixa': return <SickLeaveScreen {...common} onBack={pop} onDone={goPanel} />;
       case 'correcoes': return <CorrectionScreen {...common} onBack={pop} />;
       case 'pedidos': return <RequestsListScreen {...common} onBack={pop} />;
-      case 'alteracoes': return <ChangesScreen onBack={pop} />;
+      case 'alteracoes': return <ChangesScreen {...common} onBack={pop} />;
       case 'assinar': return <SignListScreen {...common} onBack={pop} onSign={signOrView.onSign} />;
       case 'recibos': return <ReceiptsScreen {...common} onBack={pop} {...signOrView} />;
       case 'contratos': return <ContractsScreen {...common} onBack={pop} {...signOrView} />;
