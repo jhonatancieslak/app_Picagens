@@ -32,13 +32,20 @@ export function OfficialLogo({ width }: { width: number }) {
   return <Image source={LOGO} style={{ width, height: width * LOGO_RATIO }} resizeMode="contain" accessibilityLabel="Picagens" />;
 }
 
-/** A · Início (abertura): fundo claro, logótipo oficial, «A abrir…» e a versão. */
+/** A · Início (abertura): fundo claro, logótipo oficial ao centro, «A abrir…» e, no rodapé, a logo Cieslak por cima da versão e do build. */
 export function Splash() {
+  const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: look.page, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 32 }}>
       <OfficialLogo width={280} />
       <Text style={{ fontFamily: fonts.body, fontSize: 14, color: look.ink3 }}>A abrir…</Text>
-      <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.muted, marginTop: 20 }}>Versão {Application.nativeApplicationVersion} · build {Application.nativeBuildVersion}</Text>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 26, alignItems: 'center', gap: 10 }}>
+        <Image source={require('../../../assets/logo-cieslak.png')} style={{ height: 22, width: 22 * (297 / 86), opacity: 0.5 }}
+          resizeMode="contain" accessibilityLabel="Desenvolvido por Cieslak Sistemas" />
+        <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.muted }}>
+          Versão {Application.nativeApplicationVersion} · build {Application.nativeBuildVersion}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -192,14 +199,6 @@ export function LoginFlow({ link, onSession, onKiosk }: { link: string | null; o
           <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: look.ink2, textAlign: 'center' }}>Entre com o código da sua empresa, o seu NIF e o seu PIN. Só precisa de fazer isto uma vez.</Text>
         </View>
       </Frame>
-      {/* Rodapé discreto: logo Cieslak pequena e, por baixo, a versão e o build (12/12). */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 2, alignItems: 'center', gap: 2 }}>
-        <Image source={require('../../../assets/logo-cieslak.png')} style={{ height: 12, width: 12 * (297 / 86), opacity: 0.45 }}
-          resizeMode="contain" accessibilityLabel="Desenvolvido por Cieslak Sistemas" />
-        <Text style={{ fontFamily: fonts.body, fontSize: 10.5, color: look.ink3 }}>
-          Versão {Application.nativeApplicationVersion} · build {Application.nativeBuildVersion}
-        </Text>
-      </View>
       </View>
     );
   }
