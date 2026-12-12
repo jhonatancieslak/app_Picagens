@@ -21,7 +21,7 @@ import { AvatarPhoto } from '../ui';
 import { clockText, hoursAsClock, longDate, secondsText } from './dates';
 import { ClockOutIcon, ClockTotalIcon, EntryArrowIcon, HandTouchIcon } from './icons';
 import { AppButton, InfoBox } from './kit';
-import { look, navSpace, punchCircle, shape } from './look';
+import { look, nav, navSpace, punchCircle, shape } from './look';
 import { SlideToConfirm } from './SlideToConfirm';
 import { PunchMode, nextPunch, punchLabel, usePunch } from './usePunch';
 
@@ -139,7 +139,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
 
   return (
     <View style={{ flex: 1, backgroundColor: look.page }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: navSpace(insets.bottom) }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: navSpace(insets.bottom) + punchCircle.size + 24 }}>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 230, backgroundColor: 'rgba(36,55,70,0.14)', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />
         {/* Saudação */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>
@@ -199,8 +199,10 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
 
         <View style={{ flex: 1, minHeight: 16 }} />
 
-        {/* Botão de picar */}
-        <View style={{ alignItems: 'center', marginBottom: 14 }}>
+      </ScrollView>
+      {/* Botão de picar fixo por cima do menu de baixo (fora da área que rola, 12/12). */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: nav.bottom + insets.bottom + nav.height + 8, alignItems: 'center' }}>
+        <View style={{ alignItems: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel={BUTTON_TEXT[mode].toLowerCase()}
             accessibilityHint={blocked ? `Está a ${distanceLabel(place?.distancia ?? 0)} do local de trabalho.` : 'Abre a confirmação.'}
             accessibilityState={{ disabled, busy }} disabled={disabled} onPress={() => setConfirming(true)}
@@ -231,7 +233,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
           </Pressable>
           {blocked ? <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.ink3, marginTop: 8, textAlign: 'center', paddingHorizontal: 32 }}>Está a {distanceLabel(place?.distancia ?? 0)} do local{place?.raio ? `. Tem de estar a menos de ${place.raio} m` : ''}.</Text> : null}
         </View>
-      </ScrollView>
+      </View>
 
       {/* Folha de confirmação (fica por baixo da barra de baixo, como no canvas). */}
       {confirming ? (
