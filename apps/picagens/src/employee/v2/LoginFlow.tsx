@@ -46,6 +46,7 @@ export function Splash() {
 type Step = 'entrar' | 'codigo' | 'dados' | 'esqueci' | 'email' | 'novoPin' | 'erro' | 'sucesso' | 'link' | 'quiosque';
 
 export function LoginFlow({ link, onSession, onKiosk }: { link: string | null; onSession: (session: Session) => void; onKiosk: () => void }) {
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('entrar');
   const [code, setCode] = useState('');
   const [company, setCompany] = useState<Company | null>(null);
@@ -178,6 +179,7 @@ export function LoginFlow({ link, onSession, onKiosk }: { link: string | null; o
 
   if (step === 'entrar') {
     return (
+      <View style={{ flex: 1 }}>
       <Frame footer={<>
         <AppButton title="Entrar com o código da empresa" onPress={startCode} />
         <AppButton variant="secondary" title="Recebi um link por email" onPress={() => go('link')} />
@@ -190,6 +192,15 @@ export function LoginFlow({ link, onSession, onKiosk }: { link: string | null; o
           <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: look.ink2, textAlign: 'center' }}>Entre com o código da sua empresa, o seu NIF e o seu PIN. Só precisa de fazer isto uma vez.</Text>
         </View>
       </Frame>
+      {/* Rodapé discreto: logo Cieslak pequena e, por baixo, a versão e o build (12/12). */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 2, alignItems: 'center', gap: 2 }}>
+        <Image source={require('../../../assets/logo-cieslak.png')} style={{ height: 12, width: 12 * (297 / 86), opacity: 0.45 }}
+          resizeMode="contain" accessibilityLabel="Desenvolvido por Cieslak Sistemas" />
+        <Text style={{ fontFamily: fonts.body, fontSize: 10.5, color: look.ink3 }}>
+          Versão {Application.nativeApplicationVersion} · build {Application.nativeBuildVersion}
+        </Text>
+      </View>
+      </View>
     );
   }
 

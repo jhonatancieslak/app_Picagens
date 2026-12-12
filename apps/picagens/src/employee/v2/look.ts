@@ -60,4 +60,4 @@ export const shape = { card: 14, button: 12, field: 12, pill: 999, iconBase: 14 
 export const panelGrid = { columns: 3, gap: 8, maxHeight: 104, minHeight: 76, iconBase: 48, icon: 30 } as const;
 
 /** Botão de picar circular (canvas: 220 px com anel de 11 px; círculo branco de 182 px). */
-export const punchCircle = { size: 220, ring: 11, inner: 182 } as const;
+export const punchCircle = { size: 200, ring: 10, inner: 164 } as const;

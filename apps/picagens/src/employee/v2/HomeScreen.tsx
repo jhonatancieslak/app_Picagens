@@ -26,8 +26,17 @@ import { SlideToConfirm } from './SlideToConfirm';
 import { PunchMode, nextPunch, punchLabel, usePunch } from './usePunch';
 
 const CLOCK_TICK_MS = 1000;
-/** Altura do mapa do Início (era 128; mais alta a pedido do Jhonatan, 12/12). */
-const MAP_CARD_HEIGHT = 168;
+/** Altura do mapa do Início: 128 → 168 → 150 px (12/12, para o botão de picar não tapar «Saída»). */
+const MAP_CARD_HEIGHT = 150;
+/** Jornada de referência quando o horário de hoje ainda não chegou (8 h). */
+const JORNADA_REFERENCIA_MINUTOS = 480;
+
+/** Minutos desde «HH:MM» até à hora dada (0 se a hora não for válida). */
+function minutesSince(hhmm: string, now: Date) {
+  const [hours, minutes] = hhmm.split(':').map(Number);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return 0;
+  return Math.max(0, now.getHours() * 60 + now.getMinutes() - (hours * 60 + minutes));
+}
 
 interface Props {
   token: string;
@@ -96,8 +105,12 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   const { entrada, saida } = dayEntryExit(punches);
   const today = dashboard?.semana?.dias.find((day) => day.hoje);
   // Anel: horas de hoje contra a jornada planeada de hoje (horário do próprio, GET /horario). Dia sem trabalho = anel vazio.
-  const plannedMinutes = todaySchedule?.tipo === 'trabalho' ? todaySchedule.minutos : 0;
-  const progress = today && plannedMinutes > 0 ? Math.min(today.minutos / plannedMinutes, 1) : 0;
+  // Sem horário carregado usa a jornada de referência; dia sem trabalho = anel vazio. Com a entrada aberta conta o tempo desde essa entrada
+  // (fica o maior de: minutos do servidor ou tempo desde a entrada, para não contar duas vezes).
+  const plannedMinutes = todaySchedule === null ? JORNADA_REFERENCIA_MINUTOS : todaySchedule.tipo === 'trabalho' ? todaySchedule.minutos : 0;
+  const openEntryMinutes = entrada && !saida ? minutesSince(entrada, now) : 0;
+  const workedMinutes = Math.max(today?.minutos ?? 0, openEntryMinutes);
+  const progress = plannedMinutes > 0 ? Math.min(workedMinutes / plannedMinutes, 1) : 0;
   const locationOff = fixProblem === 'denied' || fixProblem === 'disabled';
   const placeName = place?.local ?? me.local ?? 'Local de trabalho';
   const sheetWhere = locationOff || fixProblem ? 'sem localização'
