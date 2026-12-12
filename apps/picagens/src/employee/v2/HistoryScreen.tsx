@@ -55,12 +55,12 @@ export function HistoryScreen({ token, refused, pendingPeriods, onConfirmRecords
   return (
     <Screen title="Histórico" refreshing={loading && Boolean(data)} onRefresh={load}>
       {pendingVistos ? (
-        <View>
+        <View style={{ marginTop: 8, marginRight: 6 }}>
           <InfoBox tone="warn" title={pendingVistos === 1 ? '1 período por confirmar' : `${pendingVistos} períodos por confirmar`}
             text="Confirme os seus registos (visto do trabalhador). Toque para ver." onPress={onConfirmRecords} />
           {pendingPeriods ? (
             <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-              style={{ position: 'absolute', top: -6, right: -6, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: look.red, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ position: 'absolute', top: -6, right: -6, zIndex: 5, elevation: 5, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: look.red, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 10.5, color: '#fff' }}>{pendingPeriods}</Text>
             </View>
           ) : null}

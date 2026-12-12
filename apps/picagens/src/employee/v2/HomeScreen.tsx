@@ -26,6 +26,8 @@ import { SlideToConfirm } from './SlideToConfirm';
 import { PunchMode, nextPunch, punchLabel, usePunch } from './usePunch';
 
 const CLOCK_TICK_MS = 1000;
+/** Altura do mapa do Início (era 128; mais alta a pedido do Jhonatan, 12/12). */
+const MAP_CARD_HEIGHT = 168;
 
 interface Props {
   token: string;
@@ -98,12 +100,6 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
   const progress = today && plannedMinutes > 0 ? Math.min(today.minutos / plannedMinutes, 1) : 0;
   const locationOff = fixProblem === 'denied' || fixProblem === 'disabled';
   const placeName = place?.local ?? me.local ?? 'Local de trabalho';
-  const placeStatus = locationOff ? 'Sem localização · sem raio'
-    : fixProblem ? FIX_ERROR_MESSAGES[fixProblem]
-    : place?.dentro === true ? `No local de trabalho${place.distancia !== undefined ? ` · a ${distanceLabel(place.distancia)}` : ''}`
-    : place?.dentro === false ? `Fora do local · a ${distanceLabel(place.distancia ?? 0)}`
-    : !online || placeUnavailable ? 'Sem ligação para confirmar o local'
-    : 'A confirmar a sua posição…';
   const sheetWhere = locationOff || fixProblem ? 'sem localização'
     : place?.dentro === true ? `no local${place.distancia !== undefined ? `, a ${distanceLabel(place.distancia)}` : ''}`
     : place?.dentro === false ? `fora do local, a ${distanceLabel(place.distancia ?? 0)}`
@@ -175,19 +171,18 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
           <Text style={{ fontFamily: fonts.body, fontSize: 13, color: look.ink3 }}>{longDate(now)}</Text>
         </View>
 
-        {/* Local de trabalho */}
-        <View style={{ marginTop: 14, marginHorizontal: 16, height: locationOff ? 96 : 128, flexDirection: 'row', backgroundColor: look.card, borderWidth: 1, borderColor: look.border, borderRadius: shape.card, overflow: 'hidden' }}>
-          <View style={{ width: 150, backgroundColor: look.segmentBg }}>
-            {locationOff ? null : <PlaceMap place={place} fix={fix} address={address} error="" onRecenter={locate} height={locationOff ? 96 : 128} compact />}
-          </View>
-          <View style={{ flex: 1, paddingVertical: 12, paddingHorizontal: 14, justifyContent: 'center', gap: 4 }}>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: look.ink }}>{locationOff ? 'Sem local registado' : placeName}</Text>
-            <Text style={{ fontFamily: fonts.body, fontSize: 12, color: blocked ? look.red : look.ink3 }}>{placeStatus}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ver mapa" onPress={() => (locationOff ? allowLocation() : setMapOpen(true))} hitSlop={10}>
-              <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 12, color: look.blue }}>Ver mapa</Text>
-            </Pressable>
-          </View>
-        </View>
+        {/* Mapa: só o mapa, mais alto (sem texto de local nem «Ver mapa»). Tocar nele abre o mapa grande. */}
+        {locationOff ? (
+          <Pressable accessibilityRole="button" onPress={allowLocation} style={{ marginTop: 14, marginHorizontal: 16, minHeight: 56, justifyContent: 'center', paddingHorizontal: 14, borderRadius: shape.card, borderWidth: 1, borderColor: look.border, backgroundColor: look.card }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: look.ink }}>Localização bloqueada</Text>
+            <Text style={{ fontFamily: fonts.body, fontSize: 12, color: look.red }}>Ligue a localização para ver o local</Text>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Abrir o mapa" onPress={() => setMapOpen(true)}
+            style={{ marginTop: 14, marginHorizontal: 16, height: MAP_CARD_HEIGHT, borderRadius: shape.card, overflow: 'hidden', borderWidth: 1, borderColor: look.border, backgroundColor: look.segmentBg }}>
+            <PlaceMap place={place} fix={fix} address={address} error="" onRecenter={locate} height={MAP_CARD_HEIGHT} compact />
+          </Pressable>
+        )}
 
         {chefe && onManageTeam ? (
           <View style={{ marginTop: 12, marginHorizontal: 16 }}>
@@ -221,7 +216,7 @@ export function HomeScreen({ token, me, dashboard, online, pending, photo, refus
             <Svg width={punchCircle.size} height={punchCircle.size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
               <Circle cx={punchCircle.size / 2} cy={punchCircle.size / 2} r={ringRadius} fill="none" stroke={look.lineSoft} strokeWidth={punchCircle.ring} />
               {progress > 0 ? (
-                <Circle cx={punchCircle.size / 2} cy={punchCircle.size / 2} r={ringRadius} fill="none" stroke={look.blue} strokeWidth={punchCircle.ring} strokeLinecap="round"
+                <Circle cx={punchCircle.size / 2} cy={punchCircle.size / 2} r={ringRadius} fill="none" stroke={look.green} strokeWidth={punchCircle.ring} strokeLinecap="round"
                   strokeDasharray={`${ringLength} ${ringLength}`} strokeDashoffset={ringLength * (1 - progress)} />
               ) : null}
             </Svg>
