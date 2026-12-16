@@ -11,7 +11,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "pt.picagens.colaborador",
       "buildNumber": "3",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "pt.picagens.colaborador",
@@ -60,7 +62,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "No modo quiosque (tablet da empresa), a Picagens usa a câmara só para ler o QR da chave de ativação.",
+          "cameraPermission": "A Picagens usa a câmara para a foto do perfil, para a foto do certificado de baixa médica e, no modo quiosque (tablet da empresa), para ler o QR da chave de ativação.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
@@ -87,12 +89,17 @@
       ],
       "./plugins/withReleaseSigning",
       "expo-sharing",
-      ["expo-local-authentication", { "faceIDPermission": "A Picagens pede a confirmação do telemóvel antes de picar, se ligar essa opção no Perfil." }],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "A Picagens pede a confirmação do telemóvel antes de picar, se ligar essa opção no Perfil."
+        }
+      ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "A Picagens usa a câmara para tirar a foto do certificado de baixa médica.",
-          "photosPermission": "A Picagens abre as suas fotos só para escolher a foto do certificado de baixa médica.",
+          "cameraPermission": "A Picagens usa a câmara para a foto do perfil, para a foto do certificado de baixa médica e, no modo quiosque (tablet da empresa), para ler o QR da chave de ativação.",
+          "photosPermission": "A Picagens abre as suas fotos só para escolher a foto do perfil ou a foto do certificado de baixa médica.",
           "microphonePermission": false
         }
       ],
