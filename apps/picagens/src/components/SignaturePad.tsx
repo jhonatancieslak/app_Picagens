@@ -2,7 +2,10 @@
 // Quadro para assinar com o dedo (artboard «Ler e assinar com o dedo», doc 249): desenha-se num SVG e devolve-se um PNG em
 // data URL (fundo transparente), o formato que o servidor valida (app/assinatura_desenho.py). Sem bibliotecas novas: usa
 // react-native-svg, que já faz parte da app. «Limpar» apaga tudo.
-import { useRef, useState } from 'react';
+// No iOS o ScrollView nativo fica com o dedo mesmo com `onPanResponderTerminationRequest: false` (a página rolava em vez de
+// desenhar e a assinatura nunca ficava feita). Por isso o quadro bloqueia a rolagem do ecrã enquanto o dedo está nele, através
+// de `ScrollLockContext`, que o ecrã com o ScrollView fornece.
+import { createContext, useContext, useRef, useState } from 'react';
 import { PanResponder, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -11,6 +14,9 @@ import { colors, fonts } from '../theme';
 const PAD_HEIGHT = 170;
 const STROKE_WIDTH = 3;
 const PNG_PREFIX = 'data:image/png;base64,';
+
+/** O ecrã que tem o quadro dentro de um ScrollView fornece aqui a função que liga/desliga a rolagem. */
+export const ScrollLockContext = createContext<(locked: boolean) => void>(() => undefined);
 
 interface Props {
   /** Chamado com o PNG em data URL quando há desenho, ou com null quando o quadro fica vazio. */
@@ -24,6 +30,8 @@ export function SignaturePad({ onChange }: Props) {
   const svg = useRef<{ toDataURL: (callback: (base64: string) => void) => void } | null>(null);
   const current = useRef('');
   const drawn = useRef<string[]>([]);
+  const setScrollLocked = useRef(useContext(ScrollLockContext));
+  setScrollLocked.current = useContext(ScrollLockContext);
 
   function exportPng() {
     // Espera um quadro para o SVG já ter o último traço antes de o converter.
@@ -35,6 +43,7 @@ export function SignaturePad({ onChange }: Props) {
     onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false, // o ScrollView não rouba o gesto a meio da assinatura
     onPanResponderGrant: (event) => {
+      setScrollLocked.current(true); // antes de o dedo andar, para o iOS não começar a rolar a página
       const { locationX: x, locationY: y } = event.nativeEvent;
       current.current = `M${x.toFixed(1)} ${y.toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)}`; // um toque deixa um ponto
       setLive(current.current);
@@ -44,14 +53,20 @@ export function SignaturePad({ onChange }: Props) {
       current.current += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
       setLive(current.current);
     },
-    onPanResponderRelease: () => {
-      drawn.current = [...drawn.current, current.current];
-      current.current = '';
-      setPaths(drawn.current);
-      setLive('');
-      exportPng();
-    },
+    onPanResponderRelease: () => finishStroke(),
+    // Se o sistema tirar o gesto (chamada, alerta), guarda o traço feito e devolve a rolagem.
+    onPanResponderTerminate: () => finishStroke(),
   })).current;
+
+  function finishStroke() {
+    setScrollLocked.current(false);
+    if (!current.current) return;
+    drawn.current = [...drawn.current, current.current];
+    current.current = '';
+    setPaths(drawn.current);
+    setLive('');
+    exportPng();
+  }
 
   function clear() {
     drawn.current = [];

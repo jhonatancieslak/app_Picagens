@@ -6,7 +6,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
-import { SignaturePad } from '../../components/SignaturePad';
+import { ScrollLockContext, SignaturePad } from '../../components/SignaturePad';
 import { Bloco } from '../../components/Skeleton';
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';
@@ -40,12 +40,15 @@ interface Common {
 }
 
 function Screen({ title, avatar, onBack, footer, children }: { title: string; avatar: ReactNode; onBack: () => void; footer: ReactNode; children: ReactNode }) {
+  const [scrollLocked, setScrollLocked] = useState(false); // o quadro de assinatura bloqueia a rolagem (iOS)
   return (
-    <View style={{ flex: 1 }}>
-      <Header variante="faixaLogo" title={title} subtitle="" onVoltar={onBack} right={avatar} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: 18, gap: 14 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-      <BarraRodape>{footer}</BarraRodape>
-    </View>
+    <ScrollLockContext.Provider value={setScrollLocked}>
+      <View style={{ flex: 1 }}>
+        <Header variante="faixaLogo" title={title} subtitle="" onVoltar={onBack} right={avatar} />
+        <ScrollView style={{ flex: 1 }} scrollEnabled={!scrollLocked} contentContainerStyle={{ padding: 20, paddingTop: 18, gap: 14 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        <BarraRodape>{footer}</BarraRodape>
+      </View>
+    </ScrollLockContext.Provider>
   );
 }
 

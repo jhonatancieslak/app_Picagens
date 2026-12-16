@@ -109,6 +109,8 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
   const [resultado, setResultado] = useState<ResultadoPicar | null>(null);
   const fecharResultado = useCallback(() => setResultado(null), []);
   const [place, setPlace] = useState<PlaceCheck | null>(null);
+  /** O servidor não respondeu ao confirmar o local: mostra-o em vez de «A confirmar…» para sempre. */
+  const [placeUnreachable, setPlaceUnreachable] = useState(false);
   const [fix, setFix] = useState<Fix | null>(null);
   const [fixError, setFixError] = useState<'' | 'denied' | 'disabled' | 'unavailable'>('');
   const [address, setAddress] = useState<string | null>(null);
@@ -128,8 +130,11 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
     lastCheck.current = { fix: next, at: Date.now() };
     try {
       setPlace(await employeeApi.checkPlace(token, next.lat, next.lon));
+      setPlaceUnreachable(false);
     } catch (error) {
-      onAuthError(error);
+      if (onAuthError(error)) return;
+      lastCheck.current = null; // tenta outra vez na próxima posição, sem esperar que a pessoa ande
+      if (error instanceof NetworkError) setPlaceUnreachable(true);
     }
   }, [online, token, onAuthError]);
 
@@ -282,6 +287,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
     ? { text: FIX_ERROR_MESSAGES[fixError], warn: true }
     : place?.dentro === true ? { text: `No raio do posto${place.distancia !== undefined ? ` · ${distanceLabel(place.distancia)}` : ''}`, warn: false }
     : place?.dentro === false ? { text: `Está a ${distanceLabel(place.distancia ?? 0)} do local`, warn: true }
+    : placeUnreachable ? { text: 'Sem ligação para confirmar o local', warn: true }
     : { text: 'A confirmar a sua posição…', warn: false };
 
   return (
