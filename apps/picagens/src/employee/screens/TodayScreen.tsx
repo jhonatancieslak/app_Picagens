@@ -292,10 +292,11 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
 
   return (
     <View style={{ flex: 1, backgroundColor: painel.papel }}>
-      {/* Topo plano (V4HojeSimples): logótipo e perfil, sem faixa nem gradiente. */}
-      <View style={{ backgroundColor: painel.superficie, paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: painel.linha, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Logo height={24} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {/* Topo plano (V4HojeSimples): logótipo e perfil, sem faixa nem gradiente. Mesmas medidas da 1.ª linha do Header
+          «faixaLogo» dos outros separadores (topo +12, logótipo 26, fundo 14), para o logótipo e a foto não saltarem. */}
+      <View style={{ backgroundColor: painel.superficie, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: painel.linha, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Logo height={26} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: painel.texto }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>
           <Avatar name={me.colaborador.nome} count={notices} onPress={onProfile} photo={photo} size={36} />
         </View>

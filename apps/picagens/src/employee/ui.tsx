@@ -102,6 +102,57 @@ export function Field({ label, hint, ...input }: TextInputProps & { label: strin
   );
 }
 
+/** Hora ao minuto, sem teclado (pedido do Jhonatan, 16/12): horas e minutos em dois mostradores, cada um com «+» e «−»
+ * de cada lado. Toque = 1; manter carregado repete e acelera. Dá a volta (23 → 00, 59 → 00). Valor «HH:MM». */
+const HOURS_IN_DAY = 24;
+const MINUTES_IN_HOUR = 60;
+const REPEAT_DELAY_MS = 400;
+const REPEAT_INTERVAL_MS = 90;
+
+function StepButton({ sign, label, onStep }: { sign: '+' | '−'; label: string; onStep: () => void }) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stop = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+  const repeat = () => { onStep(); timer.current = setTimeout(repeat, REPEAT_INTERVAL_MS); };
+  useEffect(() => stop, []);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
+      onPress={onStep} onLongPress={() => { timer.current = setTimeout(repeat, 0); }} delayLongPress={REPEAT_DELAY_MS} onPressOut={stop}
+      style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.line, backgroundColor: pressed ? colors.actionSoft : colors.surface })}>
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 26, lineHeight: 30, color: colors.action }}>{sign}</Text>
+    </Pressable>
+  );
+}
+
+function Dial({ value, max, name, onChange }: { value: number; max: number; name: string; onChange: (value: number) => void }) {
+  const latest = useRef(value);
+  latest.current = value;
+  const step = (delta: number) => onChange((latest.current + delta + max) % max);
+  return (
+    <View style={{ alignItems: 'center', gap: 8 }}>
+      <StepButton sign="+" label={`Mais ${name === 'horas' ? 'uma hora' : 'um minuto'}`} onStep={() => step(1)} />
+      <Text accessibilityLabel={`${value} ${name}`} style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 50, color: colors.ink, fontVariant: ['tabular-nums'], minWidth: 72, textAlign: 'center' }}>
+        {String(value).padStart(2, '0')}
+      </Text>
+      <StepButton sign="−" label={`Menos ${name === 'horas' ? 'uma hora' : 'um minuto'}`} onStep={() => step(-1)} />
+    </View>
+  );
+}
+
+export function TimeStepper({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const [hour, minute] = value.split(':').map((part) => Number(part) || 0);
+  const set = (h: number, m: number) => onChange(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink2 }}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface }}>
+        <Dial value={hour} max={HOURS_IN_DAY} name="horas" onChange={(h) => set(h, minute)} />
+        <Text style={{ fontFamily: fonts.display, fontSize: 40, color: colors.ink3, marginTop: -4 }}>:</Text>
+        <Dial value={minute} max={MINUTES_IN_HOUR} name="minutos" onChange={(m) => set(hour, m)} />
+      </View>
+    </View>
+  );
+}
+
 export function ErrorText({ children }: { children: string }) {
   if (!children) return null;
   return <Text accessibilityRole="alert" style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger, minHeight: 18 }}>{children}</Text>;

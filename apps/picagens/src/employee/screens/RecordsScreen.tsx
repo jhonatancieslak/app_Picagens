@@ -9,7 +9,7 @@ import { ApiError, NetworkError } from '../../http';
 import { RegistosSkeleton } from '../../components/Skeleton';
 import { colors, fonts } from '../../theme';
 import { MonthRecords, PunchType, Visto, employeeApi } from '../api';
-import { Avatar, AvatarPhoto, Button, Card, ErrorText, Field, Header, Muted } from '../ui';
+import { Avatar, AvatarPhoto, Button, Card, ErrorText, Field, Header, Muted, TimeStepper } from '../ui';
 import { ScheduleBody, SectionSwitch } from './ScheduleScreen';
 import { formatHours, parseHours } from '../hours';
 
@@ -45,18 +45,19 @@ const CORRECTION_TYPES: { value: PunchType; label: string }[] = [
   { value: 'pausa_fim', label: 'Fim pausa' },
 ];
 const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+const DEFAULT_TIME: Record<string, string> = { entrada: '09:00', saida: '18:00', pausa_inicio: '13:00', pausa_fim: '14:00' };
 
 /** Pedido de correção de um dia: tipo, hora certa e motivo (o gestor aprova em Picagens › Pedidos de correção). */
 export function CorrectionCard({ token, day, initialType, onClose, onSent, onAuthError }: { token: string; day: Pick<Day, 'data' | 'completo'>; initialType?: PunchType; onClose: () => void; onSent: (message: string) => void; onAuthError: (error: unknown) => boolean }) {
   const [type, setType] = useState<PunchType>(initialType ?? (day.completo ? 'entrada' : 'saida'));
-  const [time, setTime] = useState('');
+  const [time, setTime] = useState(DEFAULT_TIME[initialType ?? (day.completo ? 'entrada' : 'saida')] ?? '09:00');
   const [reason, setReason] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
   async function send() {
     const match = TIME_RE.exec(time.trim());
-    if (!match) return setError('Escreva a hora certa no formato 18:00.');
+    if (!match) return setError('Escolha a hora certa.');
     if (!reason.trim()) return setError('Diga o motivo (ex.: esqueci-me de picar a saída).');
     setSending(true);
     setError('');
@@ -82,7 +83,7 @@ export function CorrectionCard({ token, day, initialType, onClose, onSent, onAut
           </Pressable>
         ))}
       </View>
-      <Field label="Hora certa" value={time} onChangeText={setTime} placeholder="18:00" keyboardType="numbers-and-punctuation" maxLength={5} />
+      <TimeStepper label="Hora certa" value={time} onChange={setTime} />
       <Field label="Motivo" value={reason} onChangeText={setReason} placeholder="Ex.: esqueci-me de picar a saída" maxLength={300} />
       {error ? <ErrorText>{error}</ErrorText> : null}
       <Button primary tone="verde" title={sending ? 'A enviar…' : 'Enviar pedido'} busy={sending} onPress={send} />

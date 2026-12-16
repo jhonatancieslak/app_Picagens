@@ -9,7 +9,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Re
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';
 import { TeamCollaboratorDays, teamApi } from '../api';
-import { Button, ErrorText, Field, Header, Muted, ToastMessage } from '../ui';
+import { Button, ErrorText, Field, Header, Muted, TimeStepper, ToastMessage } from '../ui';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TYPE_LABEL: Record<string, string> = { entrada: 'Entrada', saida: 'Saída', pausa_inicio: 'Início da pausa', pausa_fim: 'Fim da pausa' };
@@ -102,7 +102,7 @@ function DaySheet({ token, pinToken, person, sheet, data, onClose, onDone, onAut
   const startEdit = (id: string, current?: { tipo: string; hora: string }) => {
     setEditing(id);
     setType(current?.tipo === 'saida' ? 'saida' : 'entrada');
-    setTime(current?.hora ?? '');
+    setTime(current?.hora || '09:00');
     setError('');
   };
 
@@ -120,7 +120,7 @@ function DaySheet({ token, pinToken, person, sheet, data, onClose, onDone, onAut
   }
 
   const saveFix = () => {
-    if (!TIME_RE.test(time)) { setError('Escreva a hora no formato 08:30.'); return; }
+    if (!TIME_RE.test(time)) { setError('Escolha a hora.'); return; }
     if (!reason.trim()) { setError('O motivo é obrigatório.'); return; }
     const body = editing
       ? { picagem_id: editing, tipo: type, hora: time, motivo: reason.trim() }
@@ -180,7 +180,7 @@ function DaySheet({ token, pinToken, person, sheet, data, onClose, onDone, onAut
                   </Pressable>
                 ))}
               </View>
-              <Field label="Hora (08:30)" value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" maxLength={5} />
+              <TimeStepper label="Hora" value={time} onChange={setTime} />
               <Field label="Motivo (obrigatório)" value={reason} onChangeText={setReason} multiline />
               <ErrorText>{error}</ErrorText>
               <Button primary tone="verde" title={busy ? 'A enviar…' : 'Guardar correção'} busy={busy} onPress={saveFix} />

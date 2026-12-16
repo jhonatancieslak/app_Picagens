@@ -13,7 +13,7 @@ import { colors, fonts } from '../../theme';
 import {
   MemberState, MissingType, OpinionSense, TeamCorrection, TeamMap, TeamMapWeek, TeamMapYear, TeamMissing, TeamPunches, TeamRef, TeamRequests, TeamToday, teamApi,
 } from '../api';
-import { Button, Card, Chip, ChipTone, ErrorText, Field, Header, Muted, NumPad, OtpCells, Row, ToastMessage, applyKey } from '../ui';
+import { Button, Card, Chip, ChipTone, ErrorText, Header, Muted, NumPad, OtpCells, Row, TimeStepper, ToastMessage, applyKey } from '../ui';
 import { TeamAlertsScreen } from './TeamAlertsScreen';
 import { TeamCollaboratorScreen } from './TeamCollaboratorScreen';
 import { TeamDecisionsScreen } from './TeamDecisionsScreen';
@@ -628,7 +628,7 @@ function FixSheet({ fix, onClose, onSend, onPinExpired, onAuthError }: {
 
   useEffect(() => {
     if (!fix) return;
-    setTime(fix.hora);
+    setTime(fix.hora || '09:00');
     setKind(fix.tipo);
     setReason(fix.picagem ? WRONG_BUTTON : REASONS[0]);
     setNote('');
@@ -637,7 +637,7 @@ function FixSheet({ fix, onClose, onSend, onPinExpired, onAuthError }: {
 
   const send = async () => {
     if (!fix) return;
-    if (!TIME_RE.test(time)) { setError('Escreva a hora assim: 09:05.'); return; }
+    if (!TIME_RE.test(time)) { setError('Escolha a hora.'); return; }
     setBusy(true);
     setError('');
     try {
@@ -671,7 +671,7 @@ function FixSheet({ fix, onClose, onSend, onPinExpired, onAuthError }: {
               </View>
             </View>
           ) : null}
-          <Field label="Hora" value={time} onChangeText={(text) => setTime(text.replace(/[^\d:]/g, '').slice(0, 5))} keyboardType="numbers-and-punctuation" placeholder="09:05" maxLength={5} />
+          <TimeStepper label="Hora" value={time} onChange={setTime} />
           <View style={{ gap: 6 }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink2 }}>Motivo</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

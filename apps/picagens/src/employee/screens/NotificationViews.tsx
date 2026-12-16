@@ -11,13 +11,14 @@ import { Bloco } from '../../components/Skeleton';
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';
 import { Message, MonthRecords, Visto, employeeApi } from '../api';
-import { BarraRodape, Button, ErrorText, Field, Header, Muted } from '../ui';
+import { BarraRodape, Button, ErrorText, Field, Header, Muted, TimeStepper } from '../ui';
 
 const MONTHS_LONG = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const DAY_MS = 86_400_000;
 const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+const DEFAULT_EXIT_TIME = '18:00';
 
 const fromIso = (text: string) => {
   const [year, month, day] = text.slice(0, 10).split('-').map(Number);
@@ -28,6 +29,7 @@ const longDay = (iso: string) => {
   const date = fromIso(iso);
   return `${cap(WEEKDAYS[date.getDay()])}, ${date.getDate()} de ${MONTHS_LONG[date.getMonth()]}`;
 };
+const HTTP_CONFLICT = 409;
 const errorText = (exc: unknown) => (exc instanceof NetworkError ? 'Sem rede. Tente quando houver ligação.' : exc instanceof ApiError ? exc.message : 'Não foi possível concluir. Tente de novo.');
 const human = (minutes: number) => `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 
@@ -96,7 +98,7 @@ export function MessageView({ token, id, avatar, onBack, onRead, onAuthError }: 
 export function MissingExitView({ token, date, avatar, onBack, onSent, onAuthError }: Common & { date: string; onSent: () => void }) {
   const [entry, setEntry] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const [time, setTime] = useState('');
+  const [time, setTime] = useState(DEFAULT_EXIT_TIME);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -111,7 +113,7 @@ export function MissingExitView({ token, date, avatar, onBack, onSent, onAuthErr
 
   async function send() {
     const match = TIME_RE.exec(time.trim());
-    if (!match) return setError('Escreva a hora certa no formato 18:00.');
+    if (!match) return setError('Escolha a hora certa da saída.');
     if (!reason.trim()) return setError('Diga o motivo (ex.: esqueci-me de picar a saída).');
     setBusy(true);
     setError('');
@@ -147,7 +149,7 @@ export function MissingExitView({ token, date, avatar, onBack, onSent, onAuthErr
       <Screen title="Pedir correção" avatar={avatar} onBack={() => setAsking(false)}
         footer={<><Button primary tone="verde" title={busy ? 'A enviar…' : 'Enviar pedido'} busy={busy} onPress={send} /><Button ghost tone="faixa" title="Cancelar" onPress={() => setAsking(false)} /></>}>
         <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink2 }}>Saída de {longDay(date).toLowerCase()}</Text>
-        <Field label="Hora certa da saída" value={time} onChangeText={setTime} placeholder="18:00" keyboardType="numbers-and-punctuation" maxLength={5} />
+        <TimeStepper label="Hora certa da saída" value={time} onChange={setTime} />
         <Field label="Motivo (obrigatório)" value={reason} onChangeText={setReason} placeholder="Ex.: esqueci-me de picar" maxLength={300} />
         <Muted size={13}>O pedido fica registado com o seu nome e a hora. Quem decide é a chefia ou o RH.</Muted>
         <ErrorText>{error}</ErrorText>
@@ -187,6 +189,7 @@ export function ConfirmRecordsView({ token, avatar, onBack, onDone, onCorrection
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState<ResultadoPicar | null>(null);
+  const [reload, setReload] = useState(0); // 409 = o registo mudou: volta a pedir o mês com o resumo novo
 
   useEffect(() => {
     const now = new Date();
@@ -200,7 +203,7 @@ export function ConfirmRecordsView({ token, avatar, onBack, onDone, onCorrection
         setDeclaration(months[0].declaracao_visto);
       })
       .catch((exc) => { if (!onAuthError(exc)) { setVisto(null); setError(errorText(exc)); } });
-  }, [token, onAuthError]);
+  }, [token, onAuthError, reload]);
 
   async function confirm() {
     if (!visto) return;
@@ -210,7 +213,15 @@ export function ConfirmRecordsView({ token, avatar, onBack, onDone, onCorrection
       const result = await employeeApi.confirmVisto(token, visto, signature ?? undefined);
       setSent({ tone: 'ok', title: 'Registos confirmados', text: result.mensagem, botao: 'Continuar' });
     } catch (exc) {
-      if (!onAuthError(exc)) setError(errorText(exc));
+      if (onAuthError(exc)) return;
+      if (exc instanceof ApiError && exc.status === HTTP_CONFLICT) {
+        // O registo mudou entretanto: mostra o mês atualizado e pede para rever e confirmar outra vez.
+        setSignature(null);
+        setReload((n) => n + 1);
+        setError('O registo mudou entretanto. Já está atualizado: reveja-o, assine e confirme de novo.');
+      } else {
+        setError(errorText(exc));
+      }
     } finally {
       setBusy(false);
     }
@@ -223,6 +234,8 @@ export function ConfirmRecordsView({ token, avatar, onBack, onDone, onCorrection
       <Screen title={visto ? `Registos de ${monthName}` : 'Confirmar registos'} avatar={avatar} onBack={onBack}
         footer={visto ? (
           <>
+            {/* O erro fica junto dos botões: no fim da página ficava escondido por baixo da assinatura. */}
+            {error ? <ErrorText>{error}</ErrorText> : null}
             <Button primary tone="verde" title={busy ? 'A confirmar…' : 'Confirmo que estão certos'} busy={busy} disabled={Boolean(visto.assinatura_obrigatoria) && !signature} onPress={confirm} />
             <Button ghost tone="faixa" title="Pedir correção" onPress={onCorrection} />
           </>
@@ -253,12 +266,12 @@ export function ConfirmRecordsView({ token, avatar, onBack, onDone, onCorrection
               <View style={{ gap: 6 }}>
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>A sua assinatura do mês</Text>
                 <Muted size={13}>Obrigatória antes de o mês fechar. Fica na folha mensal do registo de tempos (ACT).</Muted>
-                <SignaturePad onChange={setSignature} />
+                <SignaturePad key={reload} onChange={setSignature} />
               </View>
             ) : null}
           </>
         ) : null}
-        <ErrorText>{error}</ErrorText>
+        {!visto ? <ErrorText>{error}</ErrorText> : null}
       </Screen>
       <ResultSheet resultado={sent} onClose={() => { setSent(null); onDone(); }} />
     </>
