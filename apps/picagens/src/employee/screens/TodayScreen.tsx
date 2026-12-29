@@ -322,7 +322,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.warnInk }}>Localização desligada</Text>
             </View>
             <Text style={{ fontFamily: fonts.body, fontSize: 13, color: painel.texto2 }}>
-              {me.opcoes.localizacao_obrigatoria ? 'A sua empresa pede a localização para picar.' : 'Sem localização, o gestor não vê se estava no local.'} Só é lida no momento em que toca em Picar.
+              {me.opcoes.localizacao_obrigatoria ? 'A sua empresa pede a localização para picar.' : 'Sem localização, o gestor não vê se estava no local.'} Só é lida com este ecrã aberto e só fica guardada quando pica.
             </Text>
             <View style={{ alignSelf: 'flex-start' }}>
               <Button

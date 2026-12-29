@@ -1,6 +1,6 @@
 // Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
 // Explica a localização ANTES do pedido do Android (artboard p2311-abertura n.º 10, aprovado 24/11): para quê, quando
-// (só ao picar) e o que o gestor vê. Só aparece enquanto o Android ainda não perguntou. "Agora não" segue sem pedir.
+// (com o ecrã Hoje aberto; só se guarda ao picar) e o que o gestor vê. Só aparece enquanto o Android ainda não perguntou. "Agora não" segue sem pedir.
 import * as Location from 'expo-location';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -30,11 +30,11 @@ export function LocationIntroScreen({ company, onDone }: { company: string; onDo
         <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: colors.actionSoft, alignItems: 'center', justifyContent: 'center' }}>
           <PinIcon size={34} color={colors.band} />
         </View>
-        <Title size={24}>Localização só no momento de picar</Title>
+        <Title size={24}>Localização só com a app aberta</Title>
         <Muted size={14}>A {company} pede que confirme que está na obra quando pica. A seguir o Android pergunta se autoriza.</Muted>
         <Card>
-          <Fact title="Só quando toca em Picar">Nunca em segundo plano nem com a app fechada.</Fact>
-          <Fact title="Não segue o seu percurso" divider>Guarda um ponto por picagem, mais nada.</Fact>
+          <Fact title="Só com o ecrã de picar aberto">Mostra a distância ao local. Nunca em segundo plano nem com a app fechada.</Fact>
+          <Fact title="Não segue o seu percurso" divider>A posição só fica guardada quando pica.</Fact>
           <Fact title="O gestor vê se estava no local" divider>Dentro ou fora, e a distância.</Fact>
         </Card>
       </ScrollView>

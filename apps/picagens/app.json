@@ -70,7 +70,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "A Picagens usa a localização só no momento em que pica, para confirmar que está no local de trabalho.",
+          "locationWhenInUsePermission": "A Picagens usa a localização com o ecrã de picar aberto, para mostrar se está no local de trabalho, e guarda-a quando pica.",
           "isAndroidBackgroundLocationEnabled": false,
           "isIosBackgroundLocationEnabled": false
         }
