@@ -6,9 +6,10 @@
 // desenhar e a assinatura nunca ficava feita). Por isso o quadro bloqueia a rolagem do ecrã enquanto o dedo está nele, através
 // de `ScrollLockContext`, que o ecrã com o ScrollView fornece.
 import { createContext, useContext, useRef, useState } from 'react';
-import { PanResponder, Pressable, Text, View } from 'react-native';
+import { PanResponder, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Text, t } from '../i18n';
 import { colors, fonts } from '../theme';
 
 const PAD_HEIGHT = 170;
@@ -80,7 +81,7 @@ export function SignaturePad({ onChange }: Props) {
     <View style={{ gap: 8 }}>
       <View
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        accessibilityLabel="Quadro para desenhar a sua assinatura com o dedo"
+        accessibilityLabel={t('Quadro para desenhar a sua assinatura com o dedo')}
         style={{ height: PAD_HEIGHT, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.band, backgroundColor: colors.surface, overflow: 'hidden' }}
         {...responder.panHandlers}
       >

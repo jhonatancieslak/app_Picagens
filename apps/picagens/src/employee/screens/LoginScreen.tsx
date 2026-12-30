@@ -5,15 +5,17 @@
 // 2.5.0 (canvas 28): "Esqueci o PIN" → NIF → código de 6 números no email → PIN novo mostrado uma vez → entra.
 import * as Application from 'expo-application';
 import { ReactNode, useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text, t } from '../../i18n';
 import { KeyIcon, MailIcon, OkIcon, TabletIcon } from '../../components/icons';
 import { CornerButton, Logo } from '../../components/ui';
 import { ACTIVATION_LINK_PATTERN } from '../../config';
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';
 import { Company, Session, employeeApi } from '../api';
+import { LanguagePill, LanguageScreen } from './LanguageScreens';
 import { PinShown } from './PinScreen';
 import { getKeepSession, getLastCompanyCode, saveKeepSession, saveLastCompanyCode } from '../storage';
 import { BarraRodape, Button, Card, ErrorText, FadeIn, Field, Header, Hint, Muted, NumPad, OtpCells, PadField, Title, Toggle, applyKey } from '../ui';
@@ -47,6 +49,7 @@ type Step = 'welcome' | 'code' | 'credentials' | 'link' | 'kiosk' | 'forgot' | '
 export function LoginScreen({ link, onSession, onKiosk }: Props) {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('welcome');
+  const [choosingLanguage, setChoosingLanguage] = useState(false);
   const [code, setCode] = useState('');
   const [company, setCompany] = useState<Company | null>(null);
   const [nif, setNif] = useState('');
@@ -198,14 +201,18 @@ export function LoginScreen({ link, onSession, onKiosk }: Props) {
     }
   }
 
+  if (choosingLanguage) return <LanguageScreen onBack={() => setChoosingLanguage(false)} />;
+  const languagePill = <LanguagePill onPress={() => setChoosingLanguage(true)} />;
+
   const corner = step !== 'kiosk' && step !== 'newPin' ? (
-    <CornerButton label="Quiosque" icon={<TabletIcon size={16} color={colors.ink2} />} onPress={() => go('kiosk')} top={insets.top + 10} />
+    <CornerButton label={t('Quiosque')} icon={<TabletIcon size={16} color={colors.ink2} />} onPress={() => go('kiosk')} top={insets.top + 10} />
   ) : null;
 
   if (step === 'welcome') {
     return (
       <View style={{ flex: 1, backgroundColor: colors.surface }}>
         {corner}
+        <View style={{ position: 'absolute', top: insets.top + 10, left: 14, zIndex: 5 }}>{languagePill}</View>
         <FadeIn deps={step}>
           <View style={{ flex: 1, justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: insets.top + 84, paddingBottom: insets.bottom + 26, gap: 16 }}>
             <View style={{ gap: 18 }}>
@@ -236,7 +243,7 @@ export function LoginScreen({ link, onSession, onKiosk }: Props) {
             {step === 'forgot' ? (
               <>
                 <Muted size={15}>Também serve para o primeiro acesso. Enviamos um código de 6 números para o email que a empresa tem na sua ficha.</Muted>
-                <PadField label="O seu NIF" value={groupNif(nif)} placeholder="9 dígitos" active onPress={() => undefined} />
+                <PadField label="O seu NIF" value={groupNif(nif)} placeholder={t('9 dígitos')} active onPress={() => undefined} />
                 <ErrorText>{error}</ErrorText>
                 <NumPad onKey={credentialKey} />
                 <Hint>Se a empresa não tiver o seu email, peça ao gestor um PIN novo.</Hint>
@@ -291,7 +298,7 @@ export function LoginScreen({ link, onSession, onKiosk }: Props) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header variante="faixaLogo" subtitle="" title={titles[faixaStep]} onVoltar={back[faixaStep]} />
+      <Header variante="faixaLogo" subtitle="" title={titles[faixaStep]} onVoltar={back[faixaStep]} besideTitle={faixaStep === 'credentials' ? languagePill : undefined} />
       {corner}
       <FadeIn deps={step}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: 20, paddingTop: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
@@ -316,8 +323,8 @@ export function LoginScreen({ link, onSession, onKiosk }: Props) {
                   <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }} numberOfLines={2}>{company.nome}</Text>
                 </View>
               </View>
-              <PadField label="O seu NIF" value={groupNif(nif)} placeholder="9 dígitos" active={field === 'nif'} onPress={() => setField('nif')} />
-              <PadField label="PIN (o mesmo do tablet da obra)" value={'•'.repeat(pin.length)} placeholder="4 dígitos" active={field === 'pin'} error={Boolean(error)} onPress={() => setField('pin')} />
+              <PadField label="O seu NIF" value={groupNif(nif)} placeholder={t('9 dígitos')} active={field === 'nif'} onPress={() => setField('nif')} />
+              <PadField label="PIN (o mesmo do tablet da obra)" value={'•'.repeat(pin.length)} placeholder={t('4 dígitos')} active={field === 'pin'} error={Boolean(error)} onPress={() => setField('pin')} />
               <ErrorText>{error}</ErrorText>
               <Toggle title="Manter sessão neste telemóvel" subtitle="Abre sempre em Hoje, sem pedir o PIN." value={keep} onChange={setKeep} />
               <NumPad onKey={credentialKey} />
@@ -327,7 +334,7 @@ export function LoginScreen({ link, onSession, onKiosk }: Props) {
           {step === 'link' ? (
             <>
               <Muted size={15}>Abra neste telemóvel o email da sua empresa e toque em «Ativar o meu acesso»: a app abre e entra sozinha. Se abrir o navegador, copie o link e cole-o aqui.</Muted>
-              <Field label="Link de acesso" value={pasted} onChangeText={setPasted} placeholder="https://picagens.pt/app/colaborador/…" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+              <Field label="Link de acesso" value={pasted} onChangeText={setPasted} placeholder={t('https://picagens.pt/app/colaborador/…')} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
               <ErrorText>{error}</ErrorText>
             </>
           ) : null}
@@ -394,7 +401,7 @@ export function Splash() {
       <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.surface, opacity: 0.7 }}>A abrir…</Text>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 34, alignItems: 'center', gap: 10 }}>
         <Image source={require('../../../assets/logo-cieslak.png')} style={{ height: 22, width: 22 * (297 / 86), opacity: 0.5, tintColor: colors.surface }}
-          resizeMode="contain" accessibilityLabel="Desenvolvido por Cieslak Sistemas" />
+          resizeMode="contain" accessibilityLabel={t('Desenvolvido por Cieslak Sistemas')} />
         <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.surface, opacity: 0.6 }}>
           Versão {Application.nativeApplicationVersion} · build {Application.nativeBuildVersion}
         </Text>

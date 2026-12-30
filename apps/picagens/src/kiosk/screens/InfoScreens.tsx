@@ -5,6 +5,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { LockIcon } from '../../components/icons';
 import { BigButton, Heading, LinkButton, Logo, Paragraph, useVw } from '../../components/ui';
+import { t } from '../../i18n';
 import { DEFAULT_UPDATE_URL } from '../../update';
 import { colors, fonts } from '../../theme';
 
@@ -35,9 +36,9 @@ export function UpdateRequiredScreen({ url }: { url?: string | null }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: vw(1.6), padding: vw(4) }}>
       <Logo height={vw(6)} />
-      <Heading>Atualize a app</Heading>
-      <Paragraph>Esta versão da app Picagens já não é suportada. Descarregue a versão nova: instala-se por cima desta, sem perder os seus dados.</Paragraph>
-      <BigButton primary title="Descarregar a versão nova" onPress={() => Linking.openURL(url || DEFAULT_UPDATE_URL)} />
+      <Heading>{t('Atualize a app')}</Heading>
+      <Paragraph>{t('Esta versão da app Picagens já não é suportada. Descarregue a versão nova: instala-se por cima desta, sem perder os seus dados.')}</Paragraph>
+      <BigButton primary title={t('Descarregar a versão nova')} onPress={() => Linking.openURL(url || DEFAULT_UPDATE_URL)} />
     </View>
   );
 }

@@ -4,8 +4,9 @@
 // serviço da PWA). Atestado da baixa opcional (decisão de 24/11, doc 245). O calendário só serve para escolher as datas.
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { Text, t } from '../../i18n';
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
 import { PedidosSkeleton } from '../../components/Skeleton';
 import { ApiError, NetworkError } from '../../http';
@@ -123,7 +124,7 @@ export function RequestsScreen({ token, name, photo, onProfile, onAuthError }: P
         refreshControl={<RefreshControl refreshing={loading && Boolean(data)} onRefresh={load} colors={[colors.action]} />}
       >
         {saldo ? (
-          <View accessibilityLabel={`Dias de férias por gozar em ${saldo.ano}: ${saldo.por_gozar}`} style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingVertical: 16, paddingHorizontal: 18, gap: 4 }}>
+          <View accessibilityLabel={t(`Dias de férias por gozar em ${saldo.ano}: ${saldo.por_gozar}`)} style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingVertical: 16, paddingHorizontal: 18, gap: 4 }}>
             <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.ink2 }}>Dias de férias por gozar em {saldo.ano}</Text>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 36, lineHeight: 40, color: colors.ink, fontVariant: ['tabular-nums'] }}>{saldo.por_gozar} {saldo.por_gozar === 1 ? 'dia' : 'dias'}</Text>
             {waiting ? <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink2 }}>{waiting} {waiting === 1 ? 'pedido à espera' : 'pedidos à espera'} de decisão do RH</Text> : null}
@@ -194,7 +195,7 @@ function Line({ line, zebra, onCancel }: { line: RequestLine; zebra: boolean; on
             </View>
           </View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Cancelar pedido: ${line.titulo}`} onPress={() => setConfirming(true)} style={{ minHeight: 44, justifyContent: 'center', paddingBottom: 4 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t(`Cancelar pedido: ${line.titulo}`)} onPress={() => setConfirming(true)} style={{ minHeight: 44, justifyContent: 'center', paddingBottom: 4 }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.danger }}>Cancelar pedido</Text>
           </Pressable>
         )
@@ -355,7 +356,7 @@ function NewRequest({ kind, token, data, onBack, onSent, onAuthError, avatar }: 
         {kind === 'baixa' ? (
           <>
             <Toggle flat title="Ainda não sei a data de fim" subtitle="O RH acrescenta-a quando souber" value={noEnd} onChange={setNoEnd} />
-            <Field label="Nota para o RH (opcional)" value={note} onChangeText={setNote} placeholder="Ex.: consulta e repouso" />
+            <Field label="Nota para o RH (opcional)" value={note} onChangeText={setNote} placeholder={t('Ex.: consulta e repouso')} />
             <View style={{ gap: 8 }}>
               <Text style={labelStyle}>Atestado (opcional)</Text>
               {photo ? (
@@ -460,7 +461,7 @@ function MonthGrid({ month, classes, selected, onDay, today }: { month: Date; cl
                   key={col}
                   disabled={outside}
                   accessibilityRole="button"
-                  accessibilityLabel={`${day.getDate()} de ${MONTHS_LONG[day.getMonth()]}${holiday ? `, ${holiday}` : ''}`}
+                  accessibilityLabel={t(`${day.getDate()} de ${MONTHS_LONG[day.getMonth()]}${holiday ? `, ${holiday}` : ''}`)}
                   onPress={() => onDay(day)}
                   style={{ flex: 1, aspectRatio: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: border === 'transparent' ? 0 : isToday && !isSelected ? 2 : 1.5, borderColor: border }}
                 >
@@ -484,11 +485,11 @@ function isoWeek(monday: Date) {
 function MonthHeader({ month, onMove }: { month: Date; onMove: (delta: number) => void }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Mês anterior" onPress={() => onMove(-1)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Mês anterior')} onPress={() => onMove(-1)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontSize: 18, color: colors.band }}>‹</Text>
       </Pressable>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink }}>{MONTHS_LONG[month.getMonth()][0].toUpperCase() + MONTHS_LONG[month.getMonth()].slice(1)} de {month.getFullYear()}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Mês seguinte" onPress={() => onMove(1)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Mês seguinte')} onPress={() => onMove(1)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontSize: 18, color: colors.band }}>›</Text>
       </Pressable>
     </View>

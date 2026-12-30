@@ -171,6 +171,8 @@ export interface PunchPayload {
   precisao?: number;
   loc_idade_ms?: number;
   offline_em?: string;
+  /** Esta app sabe perguntar «Quer mesmo registar a saída?» (doc 339): o servidor responde 409 com `confirmar`. */
+  confirmar_seguida?: boolean;
   colaborador_id?: string;
   /** Pausa à mão: «saida» depois da entrada salta a pausa (o servidor decide o resto da sequência). */
   tipo?: PunchType;

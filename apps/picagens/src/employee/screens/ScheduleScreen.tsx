@@ -3,8 +3,9 @@
 // (seletor «Registos | Horário»). Só leitura: o horário vem do que o RH definiu no painel (horário fixo, escala ou semana da loja),
 // com férias aprovadas, baixas e feriados. Não diz se o dia foi cumprido: isso são os Registos.
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { Text, t } from '../../i18n';
 import { RegistosSkeleton } from '../../components/Skeleton';
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';
@@ -97,11 +98,11 @@ export function ScheduleBody({ token, switcher, onAuthError }: { token: string; 
 
       {week ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Semana anterior" onPress={() => setTarget(week.anterior)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Semana anterior')} onPress={() => setTarget(week.anterior)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 24, color: colors.band }}>‹</Text>
           </Pressable>
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink }}>{weekRangeText(week.inicio, week.fim)}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Semana seguinte" onPress={() => setTarget(week.seguinte)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Semana seguinte')} onPress={() => setTarget(week.seguinte)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 24, color: colors.band }}>›</Text>
           </Pressable>
         </View>
@@ -112,7 +113,7 @@ export function ScheduleBody({ token, switcher, onAuthError }: { token: string; 
 
       {week ? (
         <>
-          <View accessibilityLabel={`Horas previstas nesta semana: ${Math.floor(week.minutos_planeados / 60)} horas`} style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <View accessibilityLabel={t(`Horas previstas nesta semana: ${Math.floor(week.minutos_planeados / 60)} horas`)} style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink2 }}>Horas previstas</Text>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: colors.ink, fontVariant: ['tabular-nums'] }}>
               {Math.floor(week.minutos_planeados / 60)} h{week.minutos_planeados % 60 ? ` ${String(week.minutos_planeados % 60).padStart(2, '0')}` : ''}
@@ -126,7 +127,7 @@ export function ScheduleBody({ token, switcher, onAuthError }: { token: string; 
               return (
                 <View
                   key={day.data}
-                  accessibilityLabel={`${WEEKDAYS[date.getDay()]} ${date.getDate()} de ${MONTHS_LONG[date.getMonth()]}: ${text.value}${text.sub ? `, ${text.sub}` : ''}${day.hoje ? ', hoje' : ''}`}
+                  accessibilityLabel={t(`${WEEKDAYS[date.getDay()]} ${date.getDate()} de ${MONTHS_LONG[date.getMonth()]}: ${text.value}${text.sub ? `, ${text.sub}` : ''}${day.hoje ? ', hoje' : ''}`)}
                   style={{ paddingVertical: 10, borderBottomWidth: index === week.dias.length - 1 ? 0 : 1, borderBottomColor: colors.line, backgroundColor: day.hoje ? colors.actionSoft : 'transparent', marginHorizontal: day.hoje ? -16 : 0, paddingHorizontal: day.hoje ? 16 : 0 }}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>

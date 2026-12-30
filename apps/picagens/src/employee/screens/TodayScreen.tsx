@@ -8,7 +8,8 @@ import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Animated, Easing, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AppState, Animated, Easing, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text, t } from '../../i18n';
 import { confirmBiometric, getBiometricEnabled } from '../biometric';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
@@ -17,8 +18,10 @@ import { CalendarIcon, ChartIcon, PauseIcon, PenIcon, PinIcon, RecenterIcon } fr
 import { Logo } from '../../components/ui';
 import { HojeSkeleton } from '../../components/Skeleton';
 import PunchButton, { PunchKind } from '../../components/PunchButton';
+import RepeatSheet from '../../components/RepeatSheet';
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
 import { ApiError, NetworkError } from '../../http';
+import { LastPunch, RepeatPunch, repeatFromError, repeatFromMemory, repeatTexts } from '../../repeatPunch';
 import { colors, fonts, painel, painelForma, punchButton, punchFooterHeight, tabBarHeight } from '../../theme';
 import { BankBalance, DayPunch, Dashboard, Me, Notice, PlaceCheck, PunchPayload, PunchType, TeamRef, TomorrowShift, WeekSummary, employeeApi } from '../api';
 import { TeamHomeCards } from './TeamHomeCards';
@@ -76,6 +79,9 @@ export function tomorrowText(shift: TomorrowShift): { title: string; value: stri
 
 const LABELS: Record<string, string> = { entrada: 'Entrada', saida: 'Saída', pausa_inicio: 'Pausa', pausa_fim: 'Fim pausa' };
 
+/** Última picagem feita neste telemóvel, só em memória: serve para perguntar sem rede (doc 339). */
+let lastPunch: (LastPunch & { employeeId: string }) | null = null;
+
 type PunchState = 'idle' | 'locating' | 'sending' | 'done' | 'queued';
 
 interface Props {
@@ -108,6 +114,8 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
   const [state, setState] = useState<PunchState>('idle');
   const [resultado, setResultado] = useState<ResultadoPicar | null>(null);
   const fecharResultado = useCallback(() => setResultado(null), []);
+  /** Picagem seguida à espera de resposta; `go` repete-a já confirmada. */
+  const [repeat, setRepeat] = useState<{ ask: RepeatPunch; go: () => void } | null>(null);
   const [place, setPlace] = useState<PlaceCheck | null>(null);
   /** O servidor não respondeu ao confirmar o local: mostra-o em vez de «A confirmar…» para sempre. */
   const [placeUnreachable, setPlaceUnreachable] = useState(false);
@@ -195,14 +203,14 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
   const blocked = place?.dentro === false && place.bloqueio;
 
   /** `toque` = hora em que se tocou no botão (antes da contagem de «Desfazer»): é a hora da picagem guardada sem rede. */
-  async function punch(wanted?: PunchType, toque?: string) {
+  async function punch(wanted?: PunchType, toque?: string, confirmed = false) {
     if (state !== 'idle') return;
     if (blocked) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setResultado({ tone: 'err', title: 'Não foi possível picar', text: `Está a ${distanceLabel(place?.distancia ?? 0)} do posto${place?.raio ? `. Tem de estar a menos de ${place.raio} metros` : ''}. Aproxime-se e tente de novo.` });
       return;
     }
-    if (await getBiometricEnabled() && !(await confirmBiometric('Confirme que é você para picar'))) {
+    if (!confirmed && await getBiometricEnabled() && !(await confirmBiometric(t('Confirme que é você para picar')))) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       setResultado({ tone: 'err', title: 'Picagem não confirmada', text: 'A confirmação do telemóvel foi cancelada. Toque no botão para tentar outra vez.' });
       return;
@@ -210,7 +218,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
     const tappedAt = toque ?? new Date().toISOString();
     setState('locating');
     const position = isFreshFix(fix) ? { fix } : await readPosition();
-    let payload: PunchPayload = { chave: Crypto.randomUUID(), ...(wanted ? { tipo: wanted } : {}) };
+    let payload: PunchPayload = { chave: Crypto.randomUUID(), ...(wanted ? { tipo: wanted } : {}), ...(confirmed ? {} : { confirmar_seguida: true }) };
     if ('fix' in position) {
       const taken = position.fix;
       setFix(taken);
@@ -224,7 +232,18 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
     }
     payload.colaborador_id = me.colaborador.id;
 
+    const employeeId = me.colaborador.id;
+    const ask = (request: RepeatPunch) => {
+      setState('idle');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setRepeat({ ask: request, go: () => punch(wanted, undefined, true) });
+    };
+    const kind = wanted ?? next;
+
     const queue = () => {
+      const repeated = confirmed ? null : repeatFromMemory(lastPunch?.employeeId === employeeId ? lastPunch : null, kind, Date.parse(tappedAt));
+      if (repeated) return ask(repeated);
+      lastPunch = { tipo: kind, hora: clock(new Date(tappedAt)), at: Date.parse(tappedAt), employeeId };
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       enqueueEmployeePunch(payload, tappedAt);
       onQueued();
@@ -236,6 +255,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
     setState('sending');
     try {
       const result = await employeeApi.punch(token, payload);
+      lastPunch = { tipo: result.tipo, hora: result.hora, at: Date.now(), employeeId };
       finish('done');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const where = place?.dentro === true
@@ -245,6 +265,8 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
       await onRefresh();
     } catch (error) {
       if (error instanceof NetworkError) return queue();
+      const repeated = error instanceof ApiError ? repeatFromError(error.status, error.data) : null;
+      if (repeated) return ask(repeated);
       setState('idle');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       if (!onAuthError(error)) {
@@ -297,7 +319,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
       <View style={{ backgroundColor: painel.superficie, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: painel.linha, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Logo height={26} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: painel.texto }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>
+          <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: painel.texto }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>
           <Avatar name={me.colaborador.nome} count={notices} onPress={onProfile} photo={photo} size={36} />
         </View>
       </View>
@@ -340,7 +362,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: painelForma.cartao, borderWidth: 1, borderColor: painel.linha, backgroundColor: where.warn ? painel.faltaFundo : painel.superficie }}>
             <PinIcon size={20} color={where.warn ? colors.warnInk : colors.okInk} />
             <Text style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: where.warn ? colors.warnInk : painel.texto }}>{where.text}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ver mapa" onPress={() => setMapOpen(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Ver mapa')} onPress={() => setMapOpen(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.band }}>Ver mapa</Text>
             </Pressable>
           </View>
@@ -381,6 +403,15 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
           </View>
         </Modal>
 
+        <RepeatSheet
+          repeat={repeat?.ask ?? null}
+          onConfirm={() => { const go = repeat?.go; setRepeat(null); go?.(); }}
+          onKeep={() => {
+            if (!repeat) return;
+            setRepeat(null);
+            setResultado({ tone: 'ok', title: repeatTexts(repeat.ask).kept, hora: `às ${repeat.ask.hora}`, text: 'Não foi registada mais nenhuma picagem.' });
+          }}
+        />
         <ResultSheet resultado={resultado} onClose={fecharResultado} />
       </ScrollView>
 
@@ -415,7 +446,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
         <View style={{ flex: 1, backgroundColor: painel.papel, paddingTop: insets.top + 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: painel.texto }}>Mapa</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Fechar o mapa" onPress={() => setMapOpen(false)} style={{ minHeight: 44, justifyContent: 'center', paddingLeft: 12 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Fechar o mapa')} onPress={() => setMapOpen(false)} style={{ minHeight: 44, justifyContent: 'center', paddingLeft: 12 }}>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.band }}>Fechar</Text>
             </Pressable>
           </View>
@@ -433,7 +464,7 @@ function Shortcut({ icon, label, onPress, disabled = false }: { icon: React.Reac
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -457,12 +488,18 @@ function DayCard({ punches, week, progress, bank, tomorrow, onSchedule }: { punc
   const { entrada, saida } = dayEntryExit(punches);
   const next = tomorrow ? tomorrowText(tomorrow) : null;
   const weekText = week ? `${humanHours(week.total_texto)}${week.carga_texto ? ` de ${humanHours(week.carga_texto)}` : ''}` : null;
-  const label = `Hoje: entrada ${entrada ?? 'por registar'}, saída ${saida ?? 'por registar'}.${weekText ? ` Esta semana ${weekText}.` : ''}${bank ? ` Banco de horas ${formatBank(bank.saldo_minutos)}.` : ''}${next ? ` ${next.title}: ${next.value}.` : ''}`;
+  // Frase a frase, para cada uma se poder traduzir inteira.
+  const label = [
+    t(`Hoje: entrada ${entrada ?? t('por registar')}, saída ${saida ?? t('por registar')}.`),
+    weekText ? t(`Esta semana ${weekText}.`) : '',
+    bank ? t(`Banco de horas ${formatBank(bank.saldo_minutos)}.`) : '',
+    next ? `${t(next.title)}: ${t(next.value)}.` : '',
+  ].filter(Boolean).join(' ');
   const small = { fontFamily: fonts.bodyMedium, fontSize: 12, color: painel.texto3 } as const;
   const big = (muted: boolean) => ({ fontFamily: fonts.bodyBold, fontSize: 20, color: muted ? painel.texto3 : painel.texto, fontVariant: ['tabular-nums' as const], marginTop: 2 });
   const divider = { borderTopWidth: 1, borderTopColor: painel.linha, paddingTop: 10 };
   return (
-    <View accessibilityLabel={label} style={{ backgroundColor: painel.superficie, borderRadius: painelForma.cartao, borderWidth: 1, borderColor: painel.linha, padding: 14, gap: 12 }}>
+    <View accessibilityLabel={t(label)} style={{ backgroundColor: painel.superficie, borderRadius: painelForma.cartao, borderWidth: 1, borderColor: painel.linha, padding: 14, gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Text style={small}>Entrada</Text>
@@ -498,7 +535,7 @@ function DayCard({ punches, week, progress, bank, tomorrow, onSchedule }: { punc
             <View style={{ flex: 1 }}>
               <Text style={small}>{next.title}</Text>
               <Text style={{ ...big(false), fontSize: 16 }}>{next.value}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Ver horário" onPress={onSchedule} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Ver horário')} onPress={onSchedule} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}>
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.band }}>Ver horário</Text>
               </Pressable>
             </View>
@@ -598,7 +635,7 @@ function PlaceMap({ place, fix, address: currentAddress, error, onRecenter }: { 
   return (
     <View style={{ gap: 6 }}>
     <View
-      accessibilityLabel={`Mapa: ${chip.label}${place?.distancia !== undefined ? `, a ${distanceLabel(place.distancia)}` : ''}`}
+      accessibilityLabel={t(`Mapa: ${chip.label}${place?.distancia !== undefined ? `, a ${distanceLabel(place.distancia)}` : ''}`)}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={{ height: MAP_HEIGHT, borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.mapLand }}
     >
@@ -630,7 +667,7 @@ function PlaceMap({ place, fix, address: currentAddress, error, onRecenter }: { 
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Atualizar a minha posição"
+        accessibilityLabel={t('Atualizar a minha posição')}
         onPress={onRecenter}
         style={({ pressed }) => ({ position: 'absolute', right: 10, top: 10, width: 38, height: 38, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}
       >

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '../i18n';
 import { colors } from '../theme';
 import { Logo } from './ui';
 
@@ -61,7 +62,7 @@ export function FaixaSkeleton({ children }: { children?: React.ReactNode }) {
 /** Hoje a carregar (artboard p2311-hoje-skeleton): semana, relógio, mapa, cartão da semana e o botão de picar. */
 export function HojeSkeleton() {
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel="A carregar o Hoje" accessibilityLiveRegion="polite" style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View accessibilityRole="progressbar" accessibilityLabel={t('A carregar o Hoje')} accessibilityLiveRegion="polite" style={{ flex: 1, backgroundColor: colors.bg }}>
       <FaixaSkeleton>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
           {[0, 1, 2, 3, 4].map((i) => <Bloco key={i} sobreFaixa style={{ width: 40, height: 52 }} />)}
@@ -82,7 +83,7 @@ export function HojeSkeleton() {
 
 /** Corpo de cada ecrã a carregar (artboards p2311-skeleton-*): a faixa já é a verdadeira, aqui só o que ainda não chegou. */
 const Aviso = ({ nome, children }: { nome: string; children: React.ReactNode }) => (
-  <View accessibilityRole="progressbar" accessibilityLabel={`A carregar ${nome}`} accessibilityLiveRegion="polite">{children}</View>
+  <View accessibilityRole="progressbar" accessibilityLabel={t(`A carregar ${nome}`)} accessibilityLiveRegion="polite">{children}</View>
 );
 
 export function RegistosSkeleton() {
@@ -142,7 +143,7 @@ export function RelatorioSkeleton() {
 /** Lista a carregar (Mensagens, Equipa): três linhas em bloco, como nos artboards skeleton. */
 export function ListaSkeleton({ linhas = 3 }: { linhas?: number }) {
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel="A carregar" accessibilityLiveRegion="polite" style={{ gap: 12, marginTop: 4 }}>
+    <View accessibilityRole="progressbar" accessibilityLabel={t('A carregar')} accessibilityLiveRegion="polite" style={{ gap: 12, marginTop: 4 }}>
       {Array.from({ length: linhas }, (_, i) => <Bloco key={i} style={{ height: 52, borderRadius: 14 }} />)}
     </View>
   );

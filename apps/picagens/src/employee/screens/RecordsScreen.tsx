@@ -3,8 +3,9 @@
 // depois os dias do mês com as horas ou o que falta corrigir. Mês anterior/seguinte em baixo. Tocar num dia abre o
 // pedido de correção (2.3.0: na 2.2.0 o "Corrigir" não fazia nada, doc 53 §3); o gestor aprova no painel.
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { Text, t } from '../../i18n';
 import { ApiError, NetworkError } from '../../http';
 import { RegistosSkeleton } from '../../components/Skeleton';
 import { colors, fonts } from '../../theme';
@@ -84,7 +85,7 @@ export function CorrectionCard({ token, day, initialType, onClose, onSent, onAut
         ))}
       </View>
       <TimeStepper label="Hora certa" value={time} onChange={setTime} />
-      <Field label="Motivo" value={reason} onChangeText={setReason} placeholder="Ex.: esqueci-me de picar a saída" maxLength={300} />
+      <Field label="Motivo" value={reason} onChangeText={setReason} placeholder={t('Ex.: esqueci-me de picar a saída')} maxLength={300} />
       {error ? <ErrorText>{error}</ErrorText> : null}
       <Button primary tone="verde" title={sending ? 'A enviar…' : 'Enviar pedido'} busy={sending} onPress={send} />
       <Button ghost tone="faixa" title="Cancelar" onPress={onClose} />
@@ -195,9 +196,9 @@ export function RecordsScreen({ token, name, photo, onProfile, weeklyMinutes, on
       >
         {switcher}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <WeekArrow label="‹" accessibilityLabel="Semana anterior" onPress={() => { setCorrecting(null); setOffset(offset - 1); }} />
+          <WeekArrow label="‹" accessibilityLabel={t('Semana anterior')} onPress={() => { setCorrecting(null); setOffset(offset - 1); }} />
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink }}>{rangeText}</Text>
-          <WeekArrow label="›" accessibilityLabel="Semana seguinte" disabled={isCurrentWeek} onPress={() => { setCorrecting(null); setOffset(offset + 1); }} />
+          <WeekArrow label="›" accessibilityLabel={t('Semana seguinte')} disabled={isCurrentWeek} onPress={() => { setCorrecting(null); setOffset(offset + 1); }} />
         </View>
 
         {done ? (
@@ -210,7 +211,7 @@ export function RecordsScreen({ token, name, photo, onProfile, weeklyMinutes, on
             onConfirmed={(text) => { setDone(text); load(); }} />
         ))}
 
-        <View accessibilityLabel="Resumo da semana" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: 16 }}>
+        <View accessibilityLabel={t('Resumo da semana')} style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: colors.ink, fontVariant: ['tabular-nums'] }}>{human(totalMinutes)}</Text>
             {weeklyMinutes ? <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink2 }}>de {human(weeklyMinutes).replace(/ 00$/, '')} previstas</Text> : null}
@@ -279,7 +280,7 @@ export function RecordsScreen({ token, name, photo, onProfile, weeklyMinutes, on
 
 function WeekArrow({ label, accessibilityLabel, onPress, disabled }: { label: string; accessibilityLabel: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} disabled={disabled} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel={t(accessibilityLabel)} onPress={onPress} disabled={disabled} hitSlop={6}
       style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : 1 }}>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 20, color: colors.band }}>{label}</Text>
     </Pressable>

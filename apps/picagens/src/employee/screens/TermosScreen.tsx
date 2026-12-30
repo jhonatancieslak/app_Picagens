@@ -1,7 +1,8 @@
 // Termos e política ao entrar (canvas aprovado 24/11, «Aceitar termos ao entrar»). Enquanto a versão atual não for aceite, não se avança.
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '../../i18n';
 import { employeeApi } from '../api';
 import { colors, fonts } from '../../theme';
 

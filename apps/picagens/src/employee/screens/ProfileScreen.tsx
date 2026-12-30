@@ -6,9 +6,12 @@
 import * as Application from 'expo-application';
 import * as ImagePicker from 'expo-image-picker';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Text, t, useLanguage } from '../../i18n';
+import { Flag } from '../../i18n/Flag';
+import { PORTUGUESE } from '../../i18n/store';
 import { KeyIcon, LockIcon, ShieldIcon, DocumentIcon, UserIcon } from '../../components/icons';
 import { Bloco } from '../../components/Skeleton';
 import { ApiError, NetworkError } from '../../http';
@@ -16,6 +19,7 @@ import { colors, fonts } from '../../theme';
 import { LegalDocument, Me, ProfileData, employeeApi } from '../api';
 import { getKeepSession, saveKeepSession } from '../storage';
 import { biometricAvailable, confirmBiometric, getBiometricEnabled, saveBiometricEnabled } from '../biometric';
+import { LanguageScreen } from './LanguageScreens';
 import { Avatar, AvatarPhoto, BarraRodape, Button, ErrorText, Field, Header, Muted, Toggle } from '../ui';
 
 const PHOTO_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7, base64: true };
@@ -36,10 +40,11 @@ interface Props {
   onPin: () => void;
 }
 
-type View_ = 'main' | 'dados' | 'alterar' | 'termos' | 'privacidade' | 'apagar';
+type View_ = 'main' | 'lingua' | 'dados' | 'alterar' | 'termos' | 'privacidade' | 'apagar';
 
 export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pending, onBack, onLogout, onForgotPin, onPin }: Props) {
   const [view, setView] = useState<View_>('main');
+  const { language, languages } = useLanguage();
   const [keep, setKeep] = useState(true);
   const [choosingPhoto, setChoosingPhoto] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -56,7 +61,7 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
   }, []);
 
   async function changeBiometric(value: boolean) {
-    if (value && !(await confirmBiometric('Confirme para ligar a confirmação ao picar'))) return;
+    if (value && !(await confirmBiometric(t('Confirme para ligar a confirmação ao picar')))) return;
     setBiometric(value);
     saveBiometricEnabled(value);
   }
@@ -112,6 +117,7 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
   if (view === 'termos' || view === 'privacidade') {
     return <Legal token={token} which={view} onBack={() => setView('main')} onAuthError={onAuthError} />;
   }
+  if (view === 'lingua') return <LanguageScreen onBack={() => setView('main')} />;
   if (view === 'apagar') {
     return <DeleteAccount token={token} onBack={() => setView('main')} onDeleted={onLogout} onAuthError={onAuthError} />;
   }
@@ -119,12 +125,12 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
   return (
     <View style={{ flex: 1 }}>
       <Header variante="faixaLogo" title="Perfil" subtitle="" onVoltar={onBack}
-        right={<Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>} />
+        right={<Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 }}>
           <Avatar name={me.colaborador.nome} count={0} size={60} photo={photo} onPress={() => setChoosingPhoto(!choosingPhoto)} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 20, color: colors.ink }}>{me.colaborador.nome}</Text>
+            <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 20, color: colors.ink }}>{me.colaborador.nome}</Text>
             <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink3, marginTop: 2 }}>{me.empresa.nome}{me.local ? ` · ${me.local}` : ''}</Text>
             <Pressable accessibilityRole="button" onPress={() => setChoosingPhoto(!choosingPhoto)} hitSlop={8} style={{ minHeight: 36, justifyContent: 'center' }}>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ok }}>{photo ? 'Trocar imagem' : 'Pôr uma imagem'}</Text>
@@ -154,12 +160,18 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
 
         <Text style={sectionStyle}>Definições</Text>
         <View style={listStyle}>
+          <Pressable accessibilityRole="button" onPress={() => setView('lingua')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+            <Flag code={language ?? PORTUGUESE} />
+            <Text style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink }}>Língua</Text>
+            <Text noTranslate style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink3 }}>{languages.find(({ codigo }) => codigo === (language ?? PORTUGUESE))?.nome ?? ''}</Text>
+            <Chevron />
+          </Pressable>
           <Toggle flat title="Manter sessão neste telemóvel" subtitle="Não pede o PIN outra vez neste aparelho" value={keep} onChange={(value) => { setKeep(value); saveKeepSession(value); }} />
           {biometricOffered ? <Toggle flat title="Confirmar com a impressão digital ou rosto" subtitle="Pede a confirmação do telemóvel antes de picar. Nada é guardado pela Picagens" value={biometric} onChange={changeBiometric} /> : null}
           <Toggle flat title="Lembretes para picar" subtitle="Aviso uns minutos antes da entrada e da saída" value={reminders} onChange={changeReminders} />
           <View style={{ paddingVertical: 12, paddingHorizontal: 14 }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink }}>Localização</Text>
-            <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.ink3, marginTop: 1 }}>Só é lida ao picar</Text>
+            <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.ink3, marginTop: 1 }}>Com o ecrã de picar aberto e ao picar</Text>
           </View>
         </View>
       </ScrollView>

@@ -43,6 +43,8 @@ export interface PunchResult {
 export interface PunchRequest {
   pin: string;
   offline_em?: string;
+  /** Este tablet sabe perguntar «Quer mesmo registar a saída?» (doc 339): o servidor responde 409 com `confirmar`. */
+  confirmar_seguida?: boolean;
 }
 
 const request = createClient(KIOSK_API_URL);

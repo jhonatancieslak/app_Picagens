@@ -1,10 +1,11 @@
 // Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
 // Peças do modo colaborador (telemóvel, vertical). Medidas e cores do protótipo v6 aprovado (doc 49).
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Image, Pressable, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Image, Pressable, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text, t } from '../i18n';
 import { ShieldCheckIcon } from '../components/icons';
 import { Logo } from '../components/ui';
 import { colors, fonts, painelForma } from '../theme';
@@ -93,7 +94,7 @@ export function Field({ label, hint, ...input }: TextInputProps & { label: strin
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink2 }}>{label}</Text>
       <TextInput
         placeholderTextColor={colors.ink3}
-        accessibilityLabel={label}
+        accessibilityLabel={t(label)}
         {...input}
         style={{ minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 12, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink }}
       />
@@ -115,7 +116,7 @@ function StepButton({ sign, label, onStep }: { sign: '+' | '−'; label: string;
   const repeat = () => { onStep(); timer.current = setTimeout(repeat, REPEAT_INTERVAL_MS); };
   useEffect(() => stop, []);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} hitSlop={6}
       onPress={onStep} onLongPress={() => { timer.current = setTimeout(repeat, 0); }} delayLongPress={REPEAT_DELAY_MS} onPressOut={stop}
       style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.line, backgroundColor: pressed ? colors.actionSoft : colors.surface })}>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 26, lineHeight: 30, color: colors.action }}>{sign}</Text>
@@ -130,7 +131,7 @@ function Dial({ value, max, name, onChange }: { value: number; max: number; name
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
       <StepButton sign="+" label={`Mais ${name === 'horas' ? 'uma hora' : 'um minuto'}`} onStep={() => step(1)} />
-      <Text accessibilityLabel={`${value} ${name}`} style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 50, color: colors.ink, fontVariant: ['tabular-nums'], minWidth: 72, textAlign: 'center' }}>
+      <Text accessibilityLabel={t(`${value} ${name}`)} style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 50, color: colors.ink, fontVariant: ['tabular-nums'], minWidth: 72, textAlign: 'center' }}>
         {String(value).padStart(2, '0')}
       </Text>
       <StepButton sign="−" label={`Menos ${name === 'horas' ? 'uma hora' : 'um minuto'}`} onStep={() => step(-1)} />
@@ -250,7 +251,7 @@ export function NumPad({ onKey }: { onKey: (key: string) => void }) {
           key={`${key}-${index}`}
           disabled={!key}
           accessibilityRole="button"
-          accessibilityLabel={key === '⌫' ? 'Apagar' : key}
+          accessibilityLabel={t(key === '⌫' ? 'Apagar' : key)}
           onPress={() => onKey(key)}
           style={({ pressed }) => ({
             width: '31.6%', height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
@@ -271,7 +272,7 @@ export const applyKey = (value: string, key: string, max: number) => (key === '�
 /** Células do código (".otp"): 6 caixas, a preenchida fica com borda azul. */
 export function OtpCells({ value, length = 6 }: { value: string; length?: number }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 7 }} accessibilityLabel={`${value.length} de ${length} algarismos`}>
+    <View style={{ flexDirection: 'row', gap: 7 }} accessibilityLabel={t(`${value.length} de ${length} algarismos`)}>
       {Array.from({ length }, (_, index) => (
         <View key={index} style={{ flex: 1, aspectRatio: 0.85, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: index < value.length ? colors.action : colors.line, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: fonts.display, fontSize: 22, color: colors.ink }}>{value[index] ?? ''}</Text>
@@ -284,7 +285,7 @@ export function OtpCells({ value, length = 6 }: { value: string; length?: number
 /** Campo "falso" que mostra o valor escrito no NumPad (".inp"); tocar escolhe-o. */
 export function PadField({ label, value, placeholder, active, error, onPress }: { label: string; value: string; placeholder: string; active: boolean; error?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ gap: 4 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} style={{ gap: 4 }}>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink2 }}>{label}</Text>
       <View style={{ minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: error ? colors.danger : active ? colors.action : colors.line, backgroundColor: colors.surface, paddingHorizontal: 12, justifyContent: 'center' }}>
         <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 15, letterSpacing: 0.9, color: value ? colors.ink : colors.ink3 }}>{value || placeholder}</Text>
@@ -302,7 +303,7 @@ export interface AvatarPhoto {
 export function Avatar({ name, count, onPress, size = 38, photo }: { name: string; count: number; onPress?: () => void; size?: number; photo?: AvatarPhoto | null }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={count ? `Perfil, ${count} avisos` : 'Perfil'} onPress={onPress} disabled={!onPress} hitSlop={8}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t(count ? `Perfil, ${count} avisos` : 'Perfil')} onPress={onPress} disabled={!onPress} hitSlop={8}>
       <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.actionSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {photo ? <Image source={photo} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />
           : <Text style={{ fontFamily: fonts.bodyBold, fontSize: size * 0.34, color: colors.action }}>{initials}</Text>}
@@ -331,7 +332,7 @@ export function BarraRodape({ children, aboveMenu }: { children: ReactNode; abov
 
 /** Cabeçalho dos separadores (".hd"): logótipo (Hoje) ou ícone, subtítulo, título grande e saudação. */
 /** Cabeçalho único do app. `variante='faixa'` = faixa azul-escura do artboard do chefe (24/11), com botão de voltar. */
-export function Header({ subtitle, title, right, wordmark, greeting, variante, onVoltar }: { subtitle: string; title: string; right?: ReactNode; wordmark?: boolean; greeting?: ReactNode; variante?: 'faixa' | 'faixaLogo'; onVoltar?: () => void }) {
+export function Header({ subtitle, title, right, wordmark, greeting, variante, onVoltar, besideTitle }: { subtitle: string; title: string; right?: ReactNode; wordmark?: boolean; greeting?: ReactNode; besideTitle?: ReactNode; variante?: 'faixa' | 'faixaLogo'; onVoltar?: () => void }) {
   const insets = useSafeAreaInsets();
   if (variante === 'faixaLogo') {
     // Entrada e «Esqueci o PIN» (artboards p2311-abertura e p2311-esqueci-pin, 25/11): logótipo no topo, voltar e título na mesma linha.
@@ -343,7 +344,7 @@ export function Header({ subtitle, title, right, wordmark, greeting, variante, o
         </View>
         <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {onVoltar ? (
-            <Pressable onPress={onVoltar} accessibilityRole="button" accessibilityLabel="Voltar"
+            <Pressable onPress={onVoltar} accessibilityRole="button" accessibilityLabel={t('Voltar')}
               style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                 <Path d="M15 6l-6 6 6 6" />
@@ -351,6 +352,7 @@ export function Header({ subtitle, title, right, wordmark, greeting, variante, o
             </Pressable>
           ) : null}
           <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 22, lineHeight: 27, color: colors.ink }}>{title}</Text>
+          {besideTitle}
         </View>
         {subtitle ? <Text style={{ marginTop: 4, fontFamily: fonts.body, fontSize: 14, color: colors.ink2 }}>{subtitle}</Text> : null}
       </View>
@@ -360,7 +362,7 @@ export function Header({ subtitle, title, right, wordmark, greeting, variante, o
     return (
       <View style={{ backgroundColor: colors.surface, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
         {onVoltar ? (
-          <Pressable onPress={onVoltar} accessibilityRole="button" accessibilityLabel="Voltar"
+          <Pressable onPress={onVoltar} accessibilityRole="button" accessibilityLabel={t('Voltar')}
             style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <Path d="M15 6l-6 6 6 6" />

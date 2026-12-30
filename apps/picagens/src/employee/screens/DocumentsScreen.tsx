@@ -5,8 +5,9 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { Text, t } from '../../i18n';
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
 import { ScrollLockContext, SignaturePad } from '../../components/SignaturePad';
 import { Bloco, DocumentosSkeleton } from '../../components/Skeleton';
@@ -190,7 +191,7 @@ function PageImage({ uri, headers }: { uri: string; headers: Record<string, stri
   }, [uri]);
   return (
     <View style={{ borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}>
-      <Image source={{ uri, headers }} style={{ width: '100%', aspectRatio: 1 / ratio }} resizeMode="contain" accessibilityLabel="Página do documento" />
+      <Image source={{ uri, headers }} style={{ width: '100%', aspectRatio: 1 / ratio }} resizeMode="contain" accessibilityLabel={t('Página do documento')} />
     </View>
   );
 }
@@ -309,7 +310,7 @@ function SignFlow({ token, me, avatar, target, onBack, onSigned, onAuthError }: 
         <PdfPages token={token} base={`/documentos/assinaturas/${encodeURIComponent(target.id)}`} />
       ) : contract ? (
         <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16 }}>
-          <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: colors.ink }}>{contract.corpo}</Text>
+          <Text noTranslate style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: colors.ink }}>{contract.corpo}</Text>
         </View>
       ) : <ActivityIndicator color={colors.band} />}
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} onPress={() => setAccepted(!accepted)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
@@ -346,7 +347,7 @@ function NumKeys({ onKey }: { onKey: (key: string) => void }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {keys.map((key, index) => key ? (
-        <Pressable key={index} accessibilityRole="button" accessibilityLabel={key === '⌫' ? 'Apagar' : key} onPress={() => onKey(key)}
+        <Pressable key={index} accessibilityRole="button" accessibilityLabel={t(key === '⌫' ? 'Apagar' : key)} onPress={() => onKey(key)}
           style={({ pressed }) => ({ width: '31.5%', height: 50, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 20, color: colors.ink }}>{key}</Text>
         </Pressable>

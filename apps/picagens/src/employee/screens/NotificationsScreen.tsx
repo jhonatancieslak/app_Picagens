@@ -3,9 +3,10 @@
 // (documentos e contratos por assinar, saída em falta, registos por confirmar, mensagens do RH) e «Anteriores». Os
 // itens vêm do servidor, do mesmo serviço da PWA; cada um diz para onde leva (`destino`) e o ecrã só navega.
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text, t } from '../../i18n';
 import { CalendarIcon, CheckSquareIcon, ClockIcon, DocumentIcon, MailIcon, OkIcon, PenIcon } from '../../components/icons';
 import { Bloco } from '../../components/Skeleton';
 import { Logo } from '../../components/ui';
@@ -133,7 +134,7 @@ function Row({ item, onOpen }: { item: NotificationItem; onOpen: (item: Notifica
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${item.acao}: ${item.titulo}`}
+        accessibilityLabel={t(`${item.acao}: ${item.titulo}`)}
         onPress={() => onOpen(item)}
         style={({ pressed }) => ({
           minHeight: 44, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,
@@ -159,7 +160,7 @@ function NotificationsSkeleton() {
     </View>
   );
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel="A carregar notificações" accessibilityLiveRegion="polite" style={{ paddingHorizontal: 20, paddingTop: 14 }}>
+    <View accessibilityRole="progressbar" accessibilityLabel={t('A carregar notificações')} accessibilityLiveRegion="polite" style={{ paddingHorizontal: 20, paddingTop: 14 }}>
       <Bloco style={{ height: 14, width: 120, marginTop: 10, marginBottom: 2 }} />
       {[0, 1, 2, 3].map((i) => row(`a${i}`))}
       <Bloco style={{ height: 14, width: 110, marginTop: 14, marginBottom: 2 }} />

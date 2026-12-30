@@ -9,9 +9,11 @@ import NetInfo from '@react-native-community/netinfo';
 import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, BackHandler, Linking, Pressable, Text, View } from 'react-native';
+import { AppState, BackHandler, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text, t, useLanguage } from '../i18n';
+import { loadLanguage, refreshLanguage, shouldAskLanguage } from '../i18n/store';
 import { BellIcon, CalendarIcon, ChartIcon, ClockIcon, DocumentIcon, TeamIcon } from '../components/icons';
 import { QUEUE_RETRY_MS } from '../config';
 import { ApiError } from '../http';
@@ -22,6 +24,7 @@ import { Dashboard, Me, Notice, NotificationItem, Session, employeeApi } from '.
 import { PushScreen, onPushOpened, onPushReceived, registerForPush, unregisterPush } from './push';
 import { clearEmployeeQueue, flushEmployeeQueue, pendingEmployeePunches } from './queue';
 import { DocumentsScreen } from './screens/DocumentsScreen';
+import { FirstLanguageScreen } from './screens/LanguageScreens';
 import { LocationIntroScreen } from './screens/LocationIntroScreen';
 import { TermosScreen } from './screens/TermosScreen';
 import { LoginScreen, Splash, parseActivationLink } from './screens/LoginScreen';
@@ -63,6 +66,8 @@ const sessionToMe = ({ token: _token, validade_dias: _days, ...me }: Session & {
 export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  useLanguage(); // redesenha os rótulos de acessibilidade quando a língua muda
+  const [askLanguage, setAskLanguage] = useState(false);
   const [splash, setSplash] = useState(true);
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [me, setMe] = useState<Me | null>(null);
@@ -147,7 +152,9 @@ export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
   // Arranque: sessão guardada; depois renova o token (quem usa a app nunca volta a ter de entrar).
   useEffect(() => {
     (async () => {
-      const [savedToken, cachedMe] = await Promise.all([getEmployeeToken(), getCachedMe()]);
+      const [savedToken, cachedMe, chosenLanguage] = await Promise.all([getEmployeeToken(), getCachedMe(), loadLanguage()]);
+      setAskLanguage(shouldAskLanguage(chosenLanguage, Boolean(savedToken && cachedMe)));
+      refreshLanguage(); // em segundo plano: textos novos sem versão nova da app (doc 342)
       setMe(cachedMe);
       setDashboard((current) => current ?? getCachedDashboard());
       setPending(pendingEmployeePunches());
@@ -264,6 +271,8 @@ export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
     return <><StatusBar style="light" /><Splash /></>;
   }
 
+  if (askLanguage) return <><StatusBar style="dark" /><FirstLanguageScreen onDone={() => setAskLanguage(false)} /></>;
+
   if (!token || !me) {
     return (
       <>
@@ -308,7 +317,7 @@ export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
   const photo: AvatarPhoto | null = me.colaborador.foto_versao && photoUri ? { uri: photoUri } : null;
   const avatar = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>
+      <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>
       <Avatar name={me.colaborador.nome} count={0} onPress={() => setProfile(true)} photo={photo} size={36} />
     </View>
   );
@@ -411,7 +420,7 @@ export function EmployeeApp({ onKiosk }: { onKiosk: () => void }) {
                 key={key}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={badge ? `${label}, ${badge} por resolver` : label}
+                accessibilityLabel={t(badge ? `${label}, ${badge} por resolver` : label)}
                 onPress={() => { setTab(key); setContract(null); }}
                 style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: tabBar.tabMinHeight, transform: [{ scale: pressed ? 0.96 : 1 }] })}
               >

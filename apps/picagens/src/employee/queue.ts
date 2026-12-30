@@ -29,7 +29,8 @@ function writeQueue(items: QueuedPunch[]) {
 }
 
 /** `tappedAt`: hora do toque no botão (não a de quando a leitura da posição acabou). */
-export function enqueueEmployeePunch(payload: PunchPayload, tappedAt: string = new Date().toISOString()) {
+export function enqueueEmployeePunch({ confirmar_seguida: _ask, ...payload }: PunchPayload, tappedAt: string = new Date().toISOString()) {
+  // Uma picagem da fila já não tem ninguém a quem perguntar: segue sem `confirmar_seguida`.
   writeQueue([...readQueue(), { ...payload, id: Crypto.randomUUID(), offline_em: tappedAt }]);
 }
 

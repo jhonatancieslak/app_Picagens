@@ -2,9 +2,10 @@
 // Folha de resultado, única para a app toda (artboard p2311-resultado-picar, aprovado 24/11): sucesso, erro e «sem rede:
 // fica guardada». Sobe de baixo, com puxador, ícone de 60 px, título, texto e botão verde. Cores só dos tokens.
 import { useEffect, useRef } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { Text } from '../i18n';
 import { Button } from '../employee/ui';
 import { colors, fonts } from '../theme';
 

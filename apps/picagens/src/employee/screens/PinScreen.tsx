@@ -2,9 +2,10 @@
 // «Ver o meu PIN» (2.5.0, canvas 26, doc 68 §0.4): o PIN fica guardado em HMAC e não se pode mostrar o antigo, por
 // isso confirma-se → o servidor cria um PIN novo (POST /eu/pin) → mostra-o uma vez. Limite do dia → 429.
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text, t } from '../../i18n';
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';
 import { employeeApi } from '../api';
@@ -22,7 +23,7 @@ interface Props {
 export function PinShown({ pin, text }: { pin: string; text: string }) {
   return (
     <Card style={{ paddingVertical: 28, paddingHorizontal: 20, alignItems: 'center', gap: 14 }}>
-      <Text accessibilityLabel={`O seu PIN é ${pin.split('').join(' ')}`} style={{ fontFamily: fonts.display, fontSize: 48, letterSpacing: 14, color: colors.ink }}>{pin}</Text>
+      <Text accessibilityLabel={t(`O seu PIN é ${pin.split('').join(' ')}`)} style={{ fontFamily: fonts.display, fontSize: 48, letterSpacing: 14, color: colors.ink }}>{pin}</Text>
       <Muted size={14} center>{text}</Muted>
     </Card>
   );

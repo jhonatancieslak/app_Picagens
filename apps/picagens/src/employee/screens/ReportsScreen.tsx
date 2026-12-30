@@ -5,8 +5,9 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 
+import { Text, t } from '../../i18n';
 import { ApiError, NetworkError, appVersion } from '../../http';
 import { colors, fonts } from '../../theme';
 import { RelatorioSkeleton } from '../../components/Skeleton';
@@ -199,7 +200,7 @@ function PeriodSheet({ visible, options, choice, onClose, onPick }: { visible: b
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Fechar" onPress={onClose} style={{ flex: 1, backgroundColor: colors.scrim }} />
+      <Pressable accessibilityLabel={t('Fechar')} onPress={onClose} style={{ flex: 1, backgroundColor: colors.scrim }} />
       <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 28 }}>
         <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.handle, alignSelf: 'center', marginBottom: 10 }} />
         <Text style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: colors.ink, marginBottom: 6 }}>Período</Text>

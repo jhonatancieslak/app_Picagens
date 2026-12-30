@@ -4,19 +4,21 @@
 // picagens (registo legal, art. 202.º do CT), por isso o «Desfazer» é só aqui, antes de enviar. Só mudam o texto, o ícone e a cor.
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Pressable, View } from 'react-native';
 
+import { Text, t, useLanguage } from '../i18n';
 import { PUNCH_UNDO_SECONDS } from '../config';
 import { colors, fonts, punchButton } from '../theme';
 import { EntryDoorIcon, ExitDoorIcon, PlayIcon } from './icons';
 
 export type PunchKind = 'entrada' | 'saida' | 'retomar';
 
-/** Verde só para «Entrar»; «Sair» vermelho; «Retomar» âmbar (cada cor tem uma só função). */
+/** `action` = frase que se traduz: «Sair» sozinho é, no resto da app, sair da conta («Log out»), e aqui é picar a saída («Clock out»).
+ * Verde só para «Entrar»; «Sair» vermelho; «Retomar» âmbar (cada cor tem uma só função). */
 const KINDS = {
-  entrada: { label: 'Entrar', done: 'Entrada', color: colors.ok, Icon: EntryDoorIcon },
-  saida: { label: 'Sair', done: 'Saída', color: colors.danger, Icon: ExitDoorIcon },
-  retomar: { label: 'Retomar', done: 'Retoma', color: colors.warn, Icon: PlayIcon },
+  entrada: { label: 'Entrar', action: 'Registar entrada', done: 'Entrada', color: colors.ok, Icon: EntryDoorIcon },
+  saida: { label: 'Sair', action: 'Registar saída', done: 'Saída', color: colors.danger, Icon: ExitDoorIcon },
+  retomar: { label: 'Retomar', action: 'Registar retoma', done: 'Retoma', color: colors.warn, Icon: PlayIcon },
 } as const;
 
 const clockOf = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
@@ -37,6 +39,7 @@ interface Props {
 
 export default function PunchButton({ kind, disabled, busy, reason, onConfirm }: Props) {
   const spec = KINDS[kind];
+  const label = useLanguage().translate ? t(spec.action) : spec.label;
   const [counting, setCounting] = useState(false);
   const [left, setLeft] = useState(PUNCH_UNDO_SECONDS);
   const [tappedLabel, setTappedLabel] = useState('');
@@ -67,7 +70,7 @@ export default function PunchButton({ kind, disabled, busy, reason, onConfirm }:
     setCounting(false);
     tapped.current = null;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    AccessibilityInfo.announceForAccessibility('Picagem desfeita.');
+    AccessibilityInfo.announceForAccessibility(t('Picagem desfeita.'));
   };
 
   const start = () => {
@@ -83,7 +86,7 @@ export default function PunchButton({ kind, disabled, busy, reason, onConfirm }:
     Animated.timing(progress, { toValue: 1, duration: UNDO_MS, easing: Easing.linear, useNativeDriver: false }).start(({ finished }) => {
       if (finished) finish();
     });
-    AccessibilityInfo.announceForAccessibility(`${spec.done} daqui a ${PUNCH_UNDO_SECONDS} segundos. Toque em Desfazer para cancelar.`);
+    AccessibilityInfo.announceForAccessibility(t(`${spec.done} daqui a ${PUNCH_UNDO_SECONDS} segundos. Toque em Desfazer para cancelar.`));
   };
 
   // Quem tocou quis picar: se a app sai do primeiro plano (ou o ecrã fecha) durante a contagem, a picagem sai já,
@@ -118,7 +121,7 @@ export default function PunchButton({ kind, disabled, busy, reason, onConfirm }:
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Desfazer a picagem"
+          accessibilityLabel={t('Desfazer a picagem')}
           onPress={undo}
           style={({ pressed }) => ({ height: 48, minWidth: 104, borderRadius: 8, backgroundColor: colors.band, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}
         >
@@ -133,8 +136,8 @@ export default function PunchButton({ kind, disabled, busy, reason, onConfirm }:
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={spec.label}
-      accessibilityHint={disabled ? reason : `Toque para registar. Tem ${PUNCH_UNDO_SECONDS} segundos para desfazer.`}
+      accessibilityLabel={label}
+      accessibilityHint={t(disabled ? reason : `Toque para registar. Tem ${PUNCH_UNDO_SECONDS} segundos para desfazer.`)}
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={start}
@@ -149,7 +152,7 @@ export default function PunchButton({ kind, disabled, busy, reason, onConfirm }:
       ) : (
         <>
           <spec.Icon size={28} color={ink} />
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: ink }}>{spec.label}</Text>
+          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: ink }}>{label}</Text>
           {disabled && reason ? <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink3 }}>{reason}</Text> : null}
         </>
       )}

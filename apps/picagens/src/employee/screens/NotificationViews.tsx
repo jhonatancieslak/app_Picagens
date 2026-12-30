@@ -3,8 +3,9 @@
 // RH, «Saída em falta» → «Pedir correção» (vai direto ao pedido, com o dia já escolhido) e «Confirmar registos» (semanas e
 // total). Substituem a caixa de mensagens e o cartão de correção antigos (cores antigas).
 import { ReactNode, useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { Text, t } from '../../i18n';
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
 import { ScrollLockContext, SignaturePad } from '../../components/SignaturePad';
 import { Bloco } from '../../components/Skeleton';
@@ -83,10 +84,10 @@ export function MessageView({ token, id, avatar, onBack, onRead, onAuthError }: 
       {message ? (
         <>
           <View style={card}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink }}>{message.titulo}</Text>
+            <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink }}>{message.titulo}</Text>
             <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink3 }}>{message.de} · {message.data}</Text>
           </View>
-          <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.ink2 }}>{message.texto}</Text>
+          <Text noTranslate style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.ink2 }}>{message.texto}</Text>
         </>
       ) : null}
       <ErrorText>{error}</ErrorText>
@@ -150,7 +151,7 @@ export function MissingExitView({ token, date, avatar, onBack, onSent, onAuthErr
         footer={<><Button primary tone="verde" title={busy ? 'A enviar…' : 'Enviar pedido'} busy={busy} onPress={send} /><Button ghost tone="faixa" title="Cancelar" onPress={() => setAsking(false)} /></>}>
         <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink2 }}>Saída de {longDay(date).toLowerCase()}</Text>
         <TimeStepper label="Hora certa da saída" value={time} onChange={setTime} />
-        <Field label="Motivo (obrigatório)" value={reason} onChangeText={setReason} placeholder="Ex.: esqueci-me de picar" maxLength={300} />
+        <Field label="Motivo (obrigatório)" value={reason} onChangeText={setReason} placeholder={t('Ex.: esqueci-me de picar')} maxLength={300} />
         <Muted size={13}>O pedido fica registado com o seu nome e a hora. Quem decide é a chefia ou o RH.</Muted>
         <ErrorText>{error}</ErrorText>
       </Screen>

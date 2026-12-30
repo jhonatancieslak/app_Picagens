@@ -3,8 +3,9 @@
 // ficha → PIN novo gerado pelo servidor e mostrado uma vez. A pessoa não escolhe o PIN. O PIN anterior deixa de
 // funcionar e a sessão antiga cai: o servidor devolve uma sessão nova, que a app guarda ao fechar este ecrã.
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { Text } from '../../i18n';
 import ResultSheet, { ResultadoPicar } from '../../components/ResultSheet';
 import { ApiError, NetworkError } from '../../http';
 import { colors, fonts } from '../../theme';

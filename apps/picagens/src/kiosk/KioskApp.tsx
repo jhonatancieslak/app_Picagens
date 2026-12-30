@@ -18,15 +18,17 @@ import { DoneInfo, DoneScreen } from './screens/DoneScreen';
 import { DEFAULT_UPDATE_URL, isNewer } from '../update';
 import { LockedScreen, SuspendedScreen, UpdateRequiredScreen } from './screens/InfoScreens';
 import { PadScreen } from './screens/PadScreen';
+import { RepeatScreen } from './screens/RepeatScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { WaitScreen } from './screens/WaitScreen';
 import {
   DEFAULT_SCREEN_SETTINGS, ScreenSettings, clearAll, getCachedConfig, getScreenSettings, getToken,
   saveCachedConfig, saveScreenSettings, saveToken,
 } from './storage';
+import { RepeatPunch, repeatFromError } from '../repeatPunch';
 import { colors, fonts } from '../theme';
 
-type Screen = 'wait' | 'pin' | 'done' | 'locked' | 'adminCode' | 'admin' | 'screenSettings';
+type Screen = 'wait' | 'pin' | 'repeat' | 'done' | 'locked' | 'adminCode' | 'admin' | 'screenSettings';
 
 /** «Tente novamente em 5 minutos» → 5 (o servidor só diz os minutos do bloqueio). */
 const minutesFromMessage = (message: string) => Number(/(\d+)\s*minuto/.exec(message)?.[1]) || 5;
@@ -51,6 +53,7 @@ export function KioskApp({ onLeave }: Props) {
   const [lockMinutes, setLockMinutes] = useState(5);
   const [padBusy, setPadBusy] = useState(false);
   const [done, setDone] = useState<DoneInfo | null>(null);
+  const [repeat, setRepeat] = useState<(RepeatPunch & { name: string }) | null>(null);
   const [queue, setQueue] = useState<QueueStatus>({ pending: 0, rejected: 0 });
   const [settings, setSettings] = useState<ScreenSettings>(DEFAULT_SCREEN_SETTINGS);
   const [updateRequired, setUpdateRequired] = useState(false);
@@ -140,6 +143,11 @@ export function KioskApp({ onLeave }: Props) {
     return () => subscription.remove();
   }, []);
 
+  // Sair da pergunta por outro caminho («voltar» do Android, licença): apaga o PIN da memória.
+  useEffect(() => {
+    if (screen === 'wait') leaveRepeat();
+  }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!['admin', 'screenSettings'].includes(screen) || adminLeft <= 0) return;
     const timer = setTimeout(() => {
@@ -187,11 +195,19 @@ export function KioskApp({ onLeave }: Props) {
     finishPunch({ kind: 'queued', label: 'Picagem guardada', message: 'Sem rede: fica no tablet e é enviada sozinha quando houver ligação.' });
   }
 
-  async function submitPunch() {
+  /** Sai da pergunta: o PIN só fica em memória enquanto ela está no ecrã. */
+  const leaveRepeat = useCallback(() => {
+    pin.current = '';
+    setRepeat(null);
+    setPadBusy(false);
+  }, []);
+
+  async function submitPunch(confirmed = false) {
     if (!token) return;
     if (!online) return queueOffline();
+    let keepPin = false;
     try {
-      const result = await api.punch(token, { pin: pin.current });
+      const result = await api.punch(token, { pin: pin.current, ...(confirmed ? {} : { confirmar_seguida: true }) });
       finishPunch({
         kind: 'ok',
         name: result.nome,
@@ -200,6 +216,13 @@ export function KioskApp({ onLeave }: Props) {
       });
     } catch (error) {
       if (error instanceof NetworkError) return queueOffline();
+      const ask = error instanceof ApiError ? repeatFromError(error.status, error.data) : null;
+      if (ask && error instanceof ApiError) {
+        keepPin = true;
+        setRepeat({ ...ask, name: String(error.data.nome ?? '') });
+        setScreen('repeat');
+        return;
+      }
       if (handleAuthErrors(error)) return;
       if (error instanceof ApiError && error.status === 429) {
         setLockMinutes(minutesFromMessage(error.message));
@@ -213,7 +236,10 @@ export function KioskApp({ onLeave }: Props) {
       }
       finishPunch({ kind: 'refused', label: 'Não foi possível registar', message: error instanceof ApiError ? error.message : 'Tente de novo.' });
     } finally {
-      pin.current = '';
+      if (!keepPin) {
+        pin.current = '';
+        setRepeat(null);
+      }
       setPadBusy(false);
     }
   }
@@ -254,7 +280,7 @@ export function KioskApp({ onLeave }: Props) {
 
   return (
     <Shell>
-      {screen !== 'done' && screen !== 'locked' ? <TopBar company={config.empresa} place={config.local} online={online} onAdmin={inAdmin ? undefined : () => openPad('adminCode')} /> : null}
+      {screen !== 'done' && screen !== 'locked' && screen !== 'repeat' ? <TopBar company={config.empresa} place={config.local} online={online} onAdmin={inAdmin ? undefined : () => openPad('adminCode')} /> : null}
       {screen === 'wait' ? (
         <WaitScreen tabletName={config.tablet} place={config.local} address={config.local_morada ?? null} onPin={() => openPad('pin')} dimmed={dimmed} onWake={() => setWokeAt(Date.now())} />
       ) : null}
@@ -272,6 +298,20 @@ export function KioskApp({ onLeave }: Props) {
             setPadBusy(true);
             return submitPunch();
           }}
+        />
+      ) : null}
+      {screen === 'repeat' && repeat ? (
+        <RepeatScreen
+          name={repeat.name}
+          repeat={repeat}
+          busy={padBusy}
+          onKeep={() => {
+            const label = `${repeat.ultimo_tipo === 'entrada' ? 'Entrada' : 'Saída'} ${repeat.hora}`;
+            leaveRepeat();
+            finishPunch({ kind: 'ok', name: repeat.name, label, message: 'Já estava registada. Bom trabalho!' });
+          }}
+          onConfirm={() => { setPadBusy(true); submitPunch(true); }}
+          onTimeout={() => { leaveRepeat(); setScreen('wait'); }}
         />
       ) : null}
       {screen === 'locked' ? <LockedScreen minutes={lockMinutes} onOther={() => setScreen('wait')} /> : null}
