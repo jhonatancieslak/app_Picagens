@@ -4,9 +4,10 @@
 // As regras estão no servidor (app/equipas.py: janela, mês fechado, correção direta ou proposta ao RH); a app só as mostra.
 // Sem inventar entrada nem saída: marcar falta deixa o dia sem horas e com o motivo.
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { ApiError, NetworkError } from '../../http';
+import { Text, t } from '../../i18n';
 import { colors, fonts } from '../../theme';
 import { TeamCollaboratorDays, teamApi } from '../api';
 import { Button, ErrorText, Field, Header, Muted, TimeStepper, ToastMessage } from '../ui';
@@ -134,7 +135,7 @@ function DaySheet({ token, pinToken, person, sheet, data, onClose, onDone, onAut
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Fechar" onPress={onClose} style={{ flex: 1, backgroundColor: colors.scrim }} />
+      <Pressable accessibilityLabel={t('Fechar')} onPress={onClose} style={{ flex: 1, backgroundColor: colors.scrim }} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView style={{ maxHeight: 640, backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 12, paddingBottom: 28, gap: 12 }} keyboardShouldPersistTaps="handled">
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.handle, alignSelf: 'center' }} />

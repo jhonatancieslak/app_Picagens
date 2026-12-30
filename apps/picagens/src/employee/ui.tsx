@@ -197,12 +197,12 @@ export function Section({ title, right, count }: { title: string; right?: string
 }
 
 /** Linha de lista dentro de um Card (".row"). */
-export function Row({ title, subtitle, left, right, first, onPress }: { title: string; subtitle?: string; left?: ReactNode; right?: ReactNode; first?: boolean; onPress?: () => void }) {
+export function Row({ title, personName, subtitle, left, right, first, onPress }: { title: string; /** O título é o nome de uma pessoa: não se traduz. */ personName?: boolean; subtitle?: string; left?: ReactNode; right?: ReactNode; first?: boolean; onPress?: () => void }) {
   const content = (
     <>
       {left}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.ink }}>{title}</Text>
+        <Text noTranslate={personName} style={{ fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.ink }}>{title}</Text>
         {subtitle ? <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.ink2 }}>{subtitle}</Text> : null}
       </View>
       {right}

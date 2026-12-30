@@ -1,11 +1,12 @@
 // Alertas da equipa de hoje (doc 226). Desenho do artboard «Chefe · Hoje» aprovado: cartão «Alertas da equipa» com linhas e pílula âmbar.
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { TeamAlert, teamApi } from '../api';
 import { CHEFE, CartaoChefe, IniciaisAvatar, Pilula } from './chefeUi';
 import { Header } from '../ui';
 import { colors, fonts } from '../../theme';
+import { Text } from '../../i18n';
 
 type Props = { token: string; pinToken: string; equipa?: string | null; onBack: () => void; onAuthError: (error: unknown) => boolean };
 

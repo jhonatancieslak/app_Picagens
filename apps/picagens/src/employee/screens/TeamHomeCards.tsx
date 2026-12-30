@@ -3,10 +3,11 @@
 // colaborador já vê. Dados de outras pessoas só com a prova do PIN válida (a mesma do separador Equipa): sem ela, um
 // atalho para Equipa pede o PIN. Só presença e contagens, nunca saldos nem GPS.
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Bloco } from '../../components/Skeleton';
 import { ApiError } from '../../http';
+import { Text } from '../../i18n';
 import { colors, fonts } from '../../theme';
 import { TeamAlert, TeamMissing, TeamRef, TeamRequests, TeamToday, teamApi } from '../api';
 
@@ -47,7 +48,7 @@ export function TeamHomeCards({ token, pinToken, teams, onOpenTeam, onAuthError 
       {teams.map((item) => (
         <Pressable key={item.id} accessibilityRole="radio" accessibilityState={{ selected: item.id === team.id }} onPress={() => setTeamId(item.id)}
           style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: item.id === team.id ? colors.band : colors.fieldBorder, backgroundColor: item.id === team.id ? colors.band : colors.surface, justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13.5, color: item.id === team.id ? colors.surface : colors.ink }}>{item.nome}</Text>
+          <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 13.5, color: item.id === team.id ? colors.surface : colors.ink }}>{item.nome}</Text>
         </Pressable>
       ))}
     </View>

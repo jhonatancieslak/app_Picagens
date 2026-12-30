@@ -4,11 +4,12 @@
 // (Picagens = 2.7.0, canvas 45: corrigir hora errada ou entrada/saída trocada numa picagem que existe).
 // O chefe vê presença e faltas, nunca saldos, horas, fotos ou GPS; propõe correções e dá parecer, o RH decide.
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, NetworkError } from '../../http';
 import { ListaSkeleton } from '../../components/Skeleton';
+import { Text, t, useLanguage } from '../../i18n';
 import { colors, fonts } from '../../theme';
 import {
   MemberState, MissingType, OpinionSense, TeamCorrection, TeamMap, TeamMapWeek, TeamMapYear, TeamMissing, TeamPunches, TeamRef, TeamRequests, TeamToday, teamApi,
@@ -145,6 +146,8 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
   toast: (message: ToastMessage) => void;
 }) {
   const insets = useSafeAreaInsets();
+  // Noutras línguas os nomes dos separadores são mais compridos: passam para a linha seguinte em vez de se sobreporem.
+  const wrapTabs = useLanguage().translate !== null;
   const [tab, setTab] = useState<Tab>('today');
   const [team, setTeam] = useState<string | null>(teams[0]?.id ?? null);
   const [today, setToday] = useState<TeamToday | null>(null);
@@ -238,7 +241,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
 
   const missingCount = missing?.faltas.length ?? 0;
   const opinionCount = requests?.pedidos.filter((p) => p.pode_decidir || !p.parecer).length ?? 0;
-  const current = teams.find((t) => t.id === team) ?? teams[0];
+  const current = teams.find((item) => item.id === team) ?? teams[0];
 
   const authOrPin = (exc: unknown) => { if (needsPin(exc)) { onPinExpired(); return true; } return onAuthError(exc); };
   if (person) return <TeamCollaboratorScreen token={token} pinToken={pinToken} person={person} avatar={avatar} onBack={() => setPerson(null)} onAuthError={authOrPin} toast={toast} />;
@@ -261,13 +264,13 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
 
         {teams.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {teams.map((t) => (
-              <Pill key={t.id} label={t.local ? `${t.nome} · ${t.local}` : t.nome} active={t.id === team} onPress={() => { setTeam(t.id); setMonth(null); }} />
+            {teams.map((item) => (
+              <Pill key={item.id} noTranslate label={item.local ? `${item.nome} · ${item.local}` : item.nome} active={item.id === team} onPress={() => { setTeam(item.id); setMonth(null); }} />
             ))}
           </ScrollView>
         ) : null}
 
-        <View style={{ flexDirection: 'row', backgroundColor: '#EEF1F5', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
+        <View style={{ flexDirection: 'row', flexWrap: wrapTabs ? 'wrap' : 'nowrap', backgroundColor: '#EEF1F5', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
           {TABS.map(({ key, label }) => {
             const active = tab === key;
             const count = key === 'missing' ? missingCount : key === 'requests' ? opinionCount : 0;
@@ -276,9 +279,9 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                 key={key}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={count ? `${label}, ${count}` : label}
+                accessibilityLabel={count ? `${t(label)}, ${count}` : t(label)}
                 onPress={() => setTab(key)}
-                style={{ flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, backgroundColor: active ? colors.surface : 'transparent' }}
+                style={{ ...(wrapTabs ? { flexGrow: 1, paddingHorizontal: 10 } : { flex: 1 }), minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, backgroundColor: active ? colors.surface : 'transparent' }}
               >
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: active ? colors.ink : colors.ink2 }}>{label}</Text>
                 {count ? (
@@ -312,6 +315,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                     first={index === 0}
                     left={<Initials text={m.iniciais} />}
                     title={m.nome}
+                    personName
                     subtitle={sub}
                     right={missingType
                       ? <FixButton onPress={() => setFix({ id: m.id, nome: m.nome, data: todayIso(), tipo: missingType, hora: scheduleTime(m.horario, missingType) })} />
@@ -334,7 +338,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                     key={iso}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    accessibilityLabel={`Dia ${datePt(iso)}`}
+                    accessibilityLabel={t(`Dia ${datePt(iso)}`)}
                     onPress={() => setDay(iso)}
                     style={{ minWidth: 46, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: active ? colors.ink : colors.line, backgroundColor: active ? colors.ink : colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}
                   >
@@ -350,7 +354,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                 return (
                   <View key={m.colaborador_id} style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 6, borderTopWidth: index ? 1 : 0, borderColor: colors.line }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.ink }}>{m.nome}</Text>
+                      <Text noTranslate style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.ink }}>{m.nome}</Text>
                       {waiting ? <Chip tone="action" label="À espera do RH" /> : null}
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -393,6 +397,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                 first={index === 0}
                 left={<Initials text={f.iniciais} />}
                 title={f.nome}
+                personName
                 subtitle={`${datePt(f.data)} · ${TYPE_LABEL[f.tipo]} em falta (horário ${f.horario})`}
                 right={<FixButton onPress={() => setFix({ id: f.colaborador_id, nome: f.nome, data: f.data, tipo: f.tipo, hora: f.horario })} />}
               />
@@ -410,7 +415,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                 return (
                   <View key={`${p.tipo}-${p.id}`} style={{ gap: 8, paddingTop: index ? 12 : 0, borderTopWidth: index ? 1 : 0, borderColor: colors.line }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.ink }}>{p.nome}</Text>
+                      <Text noTranslate style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.ink }}>{p.nome}</Text>
                       <Chip tone={p.tipo === 'ferias' ? 'hol' : 'neutral'} label={p.tipo === 'ferias' ? 'Férias' : 'Baixa'} />
                     </View>
                     <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.ink2 }}>{dates}{p.tipo_ferias ? ` · ${p.tipo_ferias}` : ''}</Text>
@@ -441,6 +446,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                     first={index === 0}
                     left={<Initials text={c.iniciais} />}
                     title={c.nome}
+                    personName
                     subtitle={`${datePt(c.data)} · ${TYPE_LABEL[c.tipo] ?? c.tipo} às ${c.hora}`}
                     right={<Chip tone={state.tone} label={state.label} />}
                   />
@@ -477,8 +483,8 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
               </View>
               {mapWeek.membros.map((m) => (
                 <View key={m.id} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${m.nome}`} onPress={() => setPerson({ id: m.id, nome: m.nome })} style={{ width: 84, minHeight: 44, justifyContent: 'center' }}>
-                    <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.band }}>{m.nome}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t(`Abrir ${m.nome}`)} onPress={() => setPerson({ id: m.id, nome: m.nome })} style={{ width: 84, minHeight: 44, justifyContent: 'center' }}>
+                    <Text noTranslate numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.band }}>{m.nome}</Text>
                   </Pressable>
                   {m.dias.map((code, i) => {
                     const cell = code ? MAP_CELL[code] : null;
@@ -521,7 +527,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                 </View>
                 {mapYear.membros.map((m) => (
                   <View key={m.id} style={{ flexDirection: 'row', gap: 3, alignItems: 'center' }}>
-                    <Text numberOfLines={1} style={{ width: 84, fontFamily: fonts.bodyMedium, fontSize: 12.5, color: colors.ink }}>{m.nome}</Text>
+                    <Text noTranslate numberOfLines={1} style={{ width: 84, fontFamily: fonts.bodyMedium, fontSize: 12.5, color: colors.ink }}>{m.nome}</Text>
                     {m.meses.map((faltas, i) => (
                       <View key={i} style={{ width: 30, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: faltas ? colors.warnSoft : 'transparent' }}>
                         <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: faltas ? colors.warnInk : colors.ink3 }}>{faltas || '·'}</Text>
@@ -552,8 +558,8 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                 </View>
                 {map.membros.map((m) => (
                   <View key={m.id} style={{ flexDirection: 'row', gap: 3, alignItems: 'center' }}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${m.nome}`} onPress={() => setPerson({ id: m.id, nome: m.nome })} style={{ width: 64 }}>
-                      <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.band }}>{m.nome.split(' ')[0]}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Abrir ${m.nome}`)} onPress={() => setPerson({ id: m.id, nome: m.nome })} style={{ width: 64 }}>
+                      <Text noTranslate numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.band }}>{m.nome.split(' ')[0]}</Text>
                     </Pressable>
                     {m.dias.map((code, i) => {
                       const cell = code ? MAP_CELL[code] : null;
@@ -563,7 +569,7 @@ function TeamBody({ token, avatar, pinToken, teams, onPinExpired, onAuthError, t
                           key={i}
                           disabled={code !== 'X'}
                           accessibilityRole={code === 'X' ? 'button' : undefined}
-                          accessibilityLabel={code === 'X' ? `Falta de ${m.nome} a ${datePt(day)}` : undefined}
+                          accessibilityLabel={code === 'X' ? t(`Falta de ${m.nome} a ${datePt(day)}`) : undefined}
                           onPress={() => setPerson({ id: m.id, nome: m.nome })}
                           style={{ width: 22, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: cell?.bg ?? 'transparent' }}
                         >
@@ -656,7 +662,7 @@ function FixSheet({ fix, onClose, onSend, onPinExpired, onAuthError }: {
   return (
     <Modal visible={Boolean(fix)} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15,23,42,.45)' }}>
-        <Pressable accessibilityLabel="Fechar" style={{ flex: 1 }} onPress={onClose} />
+        <Pressable accessibilityLabel={t('Fechar')} style={{ flex: 1 }} onPress={onClose} />
         <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: insets.bottom + 18, gap: 12 }}>
           <Text style={{ fontFamily: fonts.display, fontSize: 20, color: colors.ink }}>Corrigir picagem de {fix?.nome}</Text>
           <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>{fix ? (fix.picagem
@@ -685,9 +691,9 @@ function FixSheet({ fix, onClose, onSend, onPinExpired, onAuthError }: {
               onChangeText={setNote}
               maxLength={NOTE_MAX}
               multiline
-              placeholder="Ex.: entrou comigo às 09:05"
+              placeholder={t('Ex.: entrou comigo às 09:05')}
               placeholderTextColor={colors.ink3}
-              accessibilityLabel="Nota (opcional)"
+              accessibilityLabel={t('Nota (opcional)')}
               style={{ minHeight: 64, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink, textAlignVertical: 'top' }}
             />
           </View>
@@ -715,7 +721,7 @@ function Stat({ value, label, bg, fg }: { value: number; label: string; bg: stri
 function Initials({ text }: { text: string }) {
   return (
     <View style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: colors.actionSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.action }}>{text}</Text>
+      <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.action }}>{text}</Text>
     </View>
   );
 }
@@ -728,7 +734,7 @@ function TimeButton({ label, time, tone, onPress }: { label: string; time: strin
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={tone === 'pending' ? `${label} ${time}, à espera do RH` : `Corrigir ${label} ${time}`}
+      accessibilityLabel={t(tone === 'pending' ? `${label} ${time}, à espera do RH` : `Corrigir ${label} ${time}`)}
       disabled={!onPress}
       onPress={onPress}
       hitSlop={4}
@@ -771,7 +777,7 @@ function SenseButton({ label, chosen, good, onPress }: { label: string; chosen: 
   );
 }
 
-function Pill({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function Pill({ label, noTranslate, active, onPress }: { label: string; noTranslate?: boolean; active: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -779,14 +785,14 @@ function Pill({ label, active, onPress }: { label: string; active: boolean; onPr
       onPress={onPress}
       style={{ minHeight: 36, justifyContent: 'center', borderRadius: 999, paddingHorizontal: 12, borderWidth: 1, borderColor: active ? colors.action : colors.line, backgroundColor: active ? colors.action : colors.surface }}
     >
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: active ? '#fff' : colors.ink }}>{label}</Text>
+      <Text noTranslate={noTranslate} style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: active ? '#fff' : colors.ink }}>{label}</Text>
     </Pressable>
   );
 }
 
 function MonthArrow({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={{ width: 44, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} hitSlop={8} style={{ width: 44, height: 40, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: colors.action }}>{text}</Text>
     </Pressable>
   );
