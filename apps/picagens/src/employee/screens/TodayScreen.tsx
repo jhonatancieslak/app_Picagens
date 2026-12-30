@@ -24,6 +24,7 @@ import { ApiError, NetworkError } from '../../http';
 import { LastPunch, RepeatPunch, repeatFromError, repeatFromMemory, repeatTexts } from '../../repeatPunch';
 import { colors, fonts, painel, painelForma, punchButton, punchFooterHeight, tabBarHeight } from '../../theme';
 import { BankBalance, DayPunch, Dashboard, Me, Notice, PlaceCheck, PunchPayload, PunchType, TeamRef, TomorrowShift, WeekSummary, employeeApi } from '../api';
+import { LanguageFlagButton, LanguageNotice, LanguageScreen } from './LanguageScreens';
 import { TeamHomeCards } from './TeamHomeCards';
 import { FIX_ERROR_MESSAGES, Fix, addressOf, isFreshFix, readPosition, watchPosition } from '../location';
 import { enqueueEmployeePunch } from '../queue';
@@ -111,6 +112,7 @@ interface Props {
 
 export function TodayScreen({ token, me, dashboard, online, pending, notices, urgent, onNotice, photo, onRefresh, onProfile, onQueued, onAuthError, onGoRequests, onReports, onSchedule, toast, team }: Props) {
   const insets = useSafeAreaInsets();
+  const [languageOpen, setLanguageOpen] = useState(false);
   const [state, setState] = useState<PunchState>('idle');
   const [resultado, setResultado] = useState<ResultadoPicar | null>(null);
   const fecharResultado = useCallback(() => setResultado(null), []);
@@ -319,7 +321,8 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
       <View style={{ backgroundColor: painel.superficie, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: painel.linha, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Logo height={26} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: painel.texto }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>
+          <LanguageFlagButton onPress={() => setLanguageOpen(true)} />
+          <Text noTranslate numberOfLines={1} style={{ maxWidth: 90, fontFamily: fonts.bodyBold, fontSize: 14, color: painel.texto }}>{me.colaborador.nome.split(/\s+/)[0]}</Text>
           <Avatar name={me.colaborador.nome} count={notices} onPress={onProfile} photo={photo} size={36} />
         </View>
       </View>
@@ -334,6 +337,8 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
           {placeStatus ? <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: placeStatus.color, marginTop: 6, textAlign: 'center' }}>{placeStatus.text}</Text> : null}
           {pending ? <View style={{ marginTop: 8 }}><Chip tone="warn" label={`${pending} por enviar`} /></View> : null}
         </View>
+
+        <LanguageNotice onOpen={() => setLanguageOpen(true)} />
 
         {dashboard ? <DayCard punches={punches} week={week} progress={progress} bank={dashboard.banco_horas ?? null} tomorrow={dashboard.amanha ?? null} onSchedule={onSchedule} /> : null}
 
@@ -455,6 +460,13 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
           </ScrollView>
         </View>
       </Modal>
+
+      {/* Por cima, sem fechar o Hoje: a contagem de «Desfazer» e as perguntas sobre a picagem continuam. */}
+      {languageOpen ? (
+        <View accessibilityViewIsModal style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 10, elevation: 10 }}>
+          <LanguageScreen onBack={() => setLanguageOpen(false)} />
+        </View>
+      ) : null}
     </View>
   );
 }

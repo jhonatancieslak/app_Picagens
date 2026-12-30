@@ -49,11 +49,17 @@ export function createTranslator(data: Dictionary): Translate {
     patterns.push({ regex: new RegExp(`^${regex}${escapeRegex(source.slice(last))}$`), names, target });
   }
 
+  const done = new Set(Object.values(data.datas));
+
   function date(text: string): string | null {
     const words = text.match(WORD) ?? [];
     const isDate = (word: string) => has(data.datas, word.toLowerCase());
     if (!words.some(isDate) || !words.every((word) => isDate(word) || has(data.ligacoes, word))) return null;
-    return clean(text.replace(WORD, (word) => (has(data.ligacoes, word) ? data.ligacoes[word] : data.datas[word.toLowerCase()])));
+    return clean(text.replace(WORD, (word, position: number) => {
+      // «mar.» (mardi) já é uma tradução: não se lê «mar» como março nem se junta outro ponto.
+      if (text[position + word.length] === '.' && done.has(`${word}.`)) return word;
+      return has(data.ligacoes, word) ? data.ligacoes[word] : data.datas[word.toLowerCase()];
+    }));
   }
 
   return function translate(raw: string): string | null {

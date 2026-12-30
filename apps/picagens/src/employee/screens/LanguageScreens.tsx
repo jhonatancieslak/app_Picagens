@@ -7,10 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Logo } from '../../components/ui';
-import { Text, useLanguage } from '../../i18n';
+import { Text, t, useLanguage } from '../../i18n';
 import { Flag } from '../../i18n/Flag';
 import { PORTUGUESE, chooseLanguage } from '../../i18n/store';
-import { colors, fonts } from '../../theme';
+import { colors, fonts, painel, painelForma } from '../../theme';
 import { ErrorText, Header, Muted } from '../ui';
 
 /** A pergunta em cada língua que a lista mostra. */
@@ -96,6 +96,44 @@ export function LanguageScreen({ onBack }: { onBack: () => void }) {
           <ErrorText>{error}</ErrorText>
         </View>
       </ScrollView>
+    </View>
+  );
+}
+
+/** Bandeira da língua atual no topo do Hoje (artboard V4LinguaBandeira, aprovado a 30/12). */
+export function LanguageFlagButton({ onPress }: { onPress: () => void }) {
+  const { languages, language } = useLanguage();
+  const code = language ?? PORTUGUESE;
+  const name = languages.find(({ codigo }) => codigo === code)?.nome ?? code.toUpperCase();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Língua · Language: ${name}`} onPress={onPress}
+      style={({ pressed }) => ({ width: 44, height: 44, marginVertical: -4, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Flag code={code} width={27} />
+    </Pressable>
+  );
+}
+
+/** «Pode mudar a língua da app», só para quem já usa e nunca escolheu. Tocar ou fechar guarda o português: não volta a aparecer. */
+export function LanguageNotice({ onOpen }: { onOpen: () => void }) {
+  const { languages, language } = useLanguage();
+  if (language !== null) return null;
+  const dismiss = () => { chooseLanguage(PORTUGUESE).catch(() => undefined); };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: painelForma.cartao, borderWidth: 1, borderColor: painel.linha, backgroundColor: painel.superficie }}>
+      <Pressable accessibilityRole="button" onPress={() => { dismiss(); onOpen(); }} style={{ flex: 1, gap: 6, paddingVertical: 14, paddingLeft: 14 }}>
+        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: painel.texto }}>Pode mudar a língua da app</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6 }}>
+          {languages.filter(({ codigo }) => codigo !== PORTUGUESE).map(({ codigo, nome }) => (
+            <View key={codigo} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Flag code={codigo} width={21} />
+              <Text noTranslate style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.band }}>{nome}</Text>
+            </View>
+          ))}
+        </View>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Fechar')} onPress={dismiss} style={{ width: 48, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
+        <LineIcon path="M6 6l12 12M18 6L6 18" color={painel.texto2} />
+      </Pressable>
     </View>
   );
 }

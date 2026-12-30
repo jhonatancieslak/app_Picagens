@@ -461,8 +461,8 @@
     "Sem rede. Os registos aparecem quando houver ligação.": "No connection. Your records appear when you're online.",
     "Não foi possível carregar.": "This couldn't be loaded.",
     "O seu horário": "Your schedule",
-    "{n} entrada": "in {n}",
-    "{n} saída": "out {n}",
+    "{n} entrada": "clock-in {n}",
+    "{n} saída": "clock-out {n}",
     "a trabalhar": "at work",
     "sem saída": "no clock-out",
     "Sem picagens": "No records",
@@ -594,6 +594,7 @@
     "Picagem suspensa": "Clocking in is suspended",
     "Atualize a app": "Update the app",
     "Esta versão da app Picagens já não é suportada. Descarregue a versão nova: instala-se por cima desta, sem perder os seus dados.": "This version of the Picagens app is no longer supported. Download the new version: it installs over this one and you won't lose any data.",
-    "Descarregar a versão nova": "Download the new version"
+    "Descarregar a versão nova": "Download the new version",
+    "Pode mudar a língua da app": "You can change the app language"
   }
 }
