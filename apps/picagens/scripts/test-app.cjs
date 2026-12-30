@@ -1,6 +1,6 @@
 // Desenvolvimento: Cieslak Sistemas
 // Testes sem telemóvel (doc 342): node scripts/test-app.cjs [frases.json]. Cobre o tradutor, o dicionário embutido e a picagem seguida.
-// `frases.json` (opcional) = {frase: tradução ou null} calculado por app/pwa_language.py, para garantir que as duas versões dão o mesmo.
+// `frases.json` (opcional) = {frase: {en, fr, es}} (tradução ou null) calculado por app/pwa_language.py, para garantir que as duas versões dão o mesmo.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,7 +25,15 @@ assert.equal(translate('Maria Abril dos Santos'), null, 'nomes ficam como estão
 assert.equal(translate('Registar saída'), 'Clock out', 'o botão de picar nunca pode dizer «Log out»');
 assert.equal(translate('Mensagem livre escrita pelo RH.'), null);
 const slots = (text) => (text.match(/\{[an]\d?\}/g) ?? []).sort().join();
-for (const [source, target] of Object.entries(english.textos)) assert.equal(slots(target), slots(source), `campos diferentes: ${source}`);
+const translators = { en: translate };
+for (const code of ['en', 'fr', 'es']) {
+  const data = JSON.parse(fs.readFileSync(path.join(root, `i18n/${code}.json`), 'utf8'));
+  assert.ok(isDictionary(data));
+  assert.deepEqual(Object.keys(data.textos), Object.keys(english.textos), `frases diferentes: ${code}`);
+  for (const [source, target] of Object.entries(data.textos)) assert.equal(slots(target), slots(source), `${code}: ${source}`);
+  translators[code] = createTranslator(data);
+  assert.notEqual(translators[code]('Registar saída'), translators[code]('Sair'), code);
+}
 
 const { repeatFromError, repeatFromMemory, repeatTexts, REPEAT_LIMIT_MS } = load('repeatPunch.ts');
 const ask = { tipo: 'saida', ultimo_tipo: 'entrada', segundos: 40, hora: '08:00' };
@@ -39,12 +47,14 @@ assert.equal(repeatFromMemory(last, 'saida', last.at - 1), null, 'relógio atras
 assert.equal(repeatFromMemory(last, 'entrada', last.at + 10), null);
 assert.equal(repeatFromMemory(null, 'saida', last.at), null);
 for (const pair of [['entrada', 'saida'], ['saida', 'entrada']]) for (const segundos of [0, 1, 40, 75]) {
-  for (const text of Object.values(repeatTexts({ ultimo_tipo: pair[0], tipo: pair[1], segundos, hora: '08:00' }))) assert.ok(translate(text), `sem tradução: ${text}`);
+  for (const text of Object.values(repeatTexts({ ultimo_tipo: pair[0], tipo: pair[1], segundos, hora: '08:00' }))) for (const code of Object.keys(translators)) assert.ok(translators[code](text), `sem tradução em ${code}: ${text}`);
 }
 
 let compared = 0;
 if (process.argv[2]) for (const [text, expected] of Object.entries(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')))) {
-  assert.equal(translate(text), expected, text);
-  compared += 1;
+  for (const [code, value] of Object.entries(expected)) {
+    assert.equal(translators[code](text), value, `${code}: ${text}`);
+    compared += 1;
+  }
 }
-console.log(`OK: ${Object.keys(english.textos).length} textos, ${compared} frases comparadas com o servidor`);
+console.log(`OK: ${Object.keys(english.textos).length} textos em 3 línguas, ${compared} frases comparadas com o servidor`);

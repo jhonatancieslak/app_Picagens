@@ -1,5 +1,5 @@
 // Desenvolvimento: Cieslak Sistemas
-// Língua escolhida e dicionário (doc 342). A app traz uma cópia do inglês; o servidor (GET /linguas) manda as línguas e os textos mais
+// Língua escolhida e dicionário (doc 342). A app traz uma cópia de cada língua; o servidor (GET /linguas) manda as línguas e os textos mais
 // recentes, guardados no telemóvel. Sem rede usa-se a última cópia; sem tradução, o texto fica em português.
 import { File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
@@ -8,6 +8,8 @@ import { useSyncExternalStore } from 'react';
 import { EMPLOYEE_API_URL } from '../config';
 import { createClient } from '../http';
 import bundledEnglish from './en.json';
+import bundledSpanish from './es.json';
+import bundledFrench from './fr.json';
 import { Dictionary, Translate, createTranslator, isDictionary } from './translator';
 
 export interface Language { codigo: string; nome: string }
@@ -17,8 +19,8 @@ interface Saved { versao: string; dicionario: Dictionary }
 export const PORTUGUESE = 'pt';
 const LANGUAGE_KEY = 'app_language';
 const CODE = /^[a-z]{2}$/;
-const BUNDLED: Record<string, Dictionary> = { en: bundledEnglish };
-const BUNDLED_LANGUAGES: Language[] = [{ codigo: PORTUGUESE, nome: 'Português' }, { codigo: 'en', nome: 'English' }];
+const BUNDLED: Record<string, Dictionary> = { en: bundledEnglish, fr: bundledFrench, es: bundledSpanish };
+const BUNDLED_LANGUAGES: Language[] = [{ codigo: PORTUGUESE, nome: 'Português' }, { codigo: 'en', nome: 'English' }, { codigo: 'fr', nome: 'Français' }, { codigo: 'es', nome: 'Español' }];
 
 const request = createClient(EMPLOYEE_API_URL);
 const dictionaryFile = (code: string) => new File(Paths.document, `lingua_${code}.json`);
