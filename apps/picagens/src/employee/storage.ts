@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Sessão do colaborador no armazenamento seguro do Android (Keystore). Chaves separadas das do quiosque.
 import { File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';

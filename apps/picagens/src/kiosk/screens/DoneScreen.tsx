@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Confirmação (5 s): verde = registada; âmbar = guardada sem rede; vermelho = recusada.
 import { useEffect, useRef } from 'react';
 import { Animated, Text, View } from 'react-native';

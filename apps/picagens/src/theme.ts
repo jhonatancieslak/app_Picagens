@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Tokens da marca (doc 02/30 e protótipo v6 aprovado, doc 49). Verde reservado a "picagem feita".
 
 import { tokens } from './tokens';

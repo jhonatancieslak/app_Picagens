@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Ecrã de espera: relógio grande e um só botão (PIN).
 import * as Application from 'expo-application';
 import { useEffect, useState } from 'react';

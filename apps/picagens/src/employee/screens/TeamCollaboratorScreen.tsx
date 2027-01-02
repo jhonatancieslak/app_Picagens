@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Colaborador no mapa» (artboard AppChefeColaboradorMapa, 24/11): os dias de uma pessoa da equipa dentro da janela de
 // correção, «Corrigir o dia» (corrigir ou acrescentar picagens), «Marcar como falta» e mês fechado (só leitura, pedir ao RH).
 // As regras estão no servidor (app/equipas.py: janela, mês fechado, correção direta ou proposta ao RH); a app só as mostra.

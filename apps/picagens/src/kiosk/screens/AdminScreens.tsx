@@ -1,7 +1,7 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Administração do tablet (código de administrador, 15 min): picagens por enviar, ecrã e bloqueio, sair.
 import { ReactNode, useState } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import type { LicenseState } from '../api';
 import { CloudIcon, ExitIcon, LockIcon } from '../../components/icons';
@@ -115,9 +115,11 @@ export function ScreenSettingsScreen({ settings, onChange, onUnlink, onBack }: S
       <AdminHeader title="Ecrã e bloqueio" onBack={onBack} />
       {row('Ecrã sempre ligado', 'O tablet não apaga o ecrã enquanto a app está aberta. Deixe-o ligado à corrente.', settings.keepAwake, 'keepAwake')}
       {row('Escurecer fora de horas', 'Entre as 20:00 e as 06:00 o ecrã fica mais escuro. Volta ao normal com um toque.', settings.dimAtNight, 'dimAtNight')}
-      <Notice tone="info">
-        Para não sair da app: Definições do Android › Segurança › Afixar app, e depois afixe a app Picagens. O bloqueio total (sem barra do Android) é feito na instalação assistida.
-      </Notice>
+      {Platform.OS === 'android' ? (
+        <Notice tone="info">
+          Para não sair da app: Definições do Android › Segurança › Afixar app, e depois afixe a app Picagens. O bloqueio total (sem barra do Android) é feito na instalação assistida.
+        </Notice>
+      ) : null}
       <View style={{ marginTop: vw(1), gap: vw(1) }}>
         {confirmUnlink ? (
           <>

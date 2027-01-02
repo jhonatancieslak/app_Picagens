@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+# Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 # Cria credentials.json (fora do git, modo 600) para o EAS assinar os builds com a chave de envio da Play
 # (/root/.picagens-android/upload.keystore, a mesma da TWA). Correr à mão uma vez: bash scripts/credenciais-chave-envio.sh
 set -euo pipefail

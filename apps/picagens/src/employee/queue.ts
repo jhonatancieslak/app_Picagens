@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Picagens feitas no telemóvel sem rede. Guardam a hora do toque (offline_em) e a posição desse momento;
 // o servidor aceita-as até 48 h depois. Cada uma leva o id do colaborador: se outra pessoa entrar no mesmo
 // telemóvel, o servidor recusa (409) em vez de gravar em nome errado.

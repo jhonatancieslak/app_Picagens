@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // App Picagens: uma só app para o telemóvel do colaborador e para o tablet de quiosque da obra.
 // Abre sempre na entrada do colaborador; o botão "Quiosque" no canto passa o aparelho a tablet da empresa
 // (doc 49). Cada modo tem a sua API, o seu armazenamento e a sua orientação.

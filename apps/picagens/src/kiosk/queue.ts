@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Fila de picagens feitas sem rede. Cada picagem guarda a hora do toque (offline_em); o servidor
 // aceita-as até 48 h depois. O PIN fica no armazenamento seguro (Keystore), nunca no ficheiro.
 // Sem fotos desde 18/11/2026 (doc 166): as picagens antigas com foto ainda na fila seguem sem ela, e os

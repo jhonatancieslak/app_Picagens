@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Notificações da app (2.3.0, doc 49 §14): pede autorização depois de entrar, regista o token Expo no servidor
 // (/notificacoes/registar) e diz que ecrã abrir quando se toca numa notificação (data.ecra enviado pelo servidor:
 // hoje, registos, pedidos, documentos, mensagens; equipa = avisos do chefe, 2.4.0). No Android o Expo usa o FCM: sem o projeto Firebase ligado ao

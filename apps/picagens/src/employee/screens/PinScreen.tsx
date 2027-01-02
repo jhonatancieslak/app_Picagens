@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Ver o meu PIN» (2.5.0, canvas 26, doc 68 §0.4): o PIN fica guardado em HMAC e não se pode mostrar o antigo, por
 // isso confirma-se → o servidor cria um PIN novo (POST /eu/pin) → mostra-o uma vez. Limite do dia → 429.
 import { useState } from 'react';

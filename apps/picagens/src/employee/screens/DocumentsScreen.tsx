@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Documentos» (artboard p2311-documentos, aprovado 24/11): resumo «Para assinar», «Por assinar» e «Para ver»; ler o documento
 // dentro da app (o servidor desenha as páginas do PDF), assinar com o dedo, confirmar com o código do email, folha «assinado»
 // e ver o documento guardado. Serve recibos e contratos anexados (assinaturas de documentos) e os contratos de trabalho.

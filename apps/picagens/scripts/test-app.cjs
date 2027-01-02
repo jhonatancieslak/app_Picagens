@@ -50,6 +50,28 @@ for (const pair of [['entrada', 'saida'], ['saida', 'entrada']]) for (const segu
   for (const text of Object.values(repeatTexts({ ultimo_tipo: pair[0], tipo: pair[1], segundos, hora: '08:00' }))) for (const code of Object.keys(translators)) assert.ok(translators[code](text), `sem tradução em ${code}: ${text}`);
 }
 
+const { placeLine } = load('employee/placeText.ts');
+const meters = (value) => `${value} m`;
+const noSite = 'Sem local fixo: a sua posição fica registada em cada picagem.';
+const lines = [
+  [null, false, 'A confirmar a sua posição…', false],
+  [null, true, 'Sem ligação para confirmar o local', true],
+  [{ dentro: null, bloqueio: false, mensagem: noSite }, false, noSite, false], // ficava preso em «A confirmar a sua posição»
+  [{ dentro: null, bloqueio: false, mensagem: noSite }, true, noSite, false],
+  [{ dentro: true, bloqueio: false, distancia: 12 }, false, 'No raio do posto · 12 m', false],
+  [{ dentro: false, bloqueio: false, distancia: 300 }, false, 'Está a 300 m do local', true],
+];
+for (const [place, unreachable, text, warn] of lines) {
+  assert.deepEqual(placeLine(place, unreachable, meters), { text, warn });
+  for (const code of Object.keys(translators)) assert.ok(translators[code](text), `sem tradução em ${code}: ${text}`);
+}
+
+// A Apple recusa apps que falem de outros sistemas: «Android» só em comentários, no nome técnico ou dentro de Platform.OS === 'android'.
+for (const file of ['employee/location.ts', 'employee/screens/LocationIntroScreen.tsx', 'employee/screens/ProfileScreen.tsx', 'employee/screens/RequestsScreen.tsx']) {
+  const code = fs.readFileSync(path.join(root, file), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+  assert.ok(!/\bAndroid\b/.test(code), `«Android» num texto de ${file}`);
+}
+
 let compared = 0;
 if (process.argv[2]) for (const [text, expected] of Object.entries(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')))) {
   for (const [code, value] of Object.entries(expected)) {

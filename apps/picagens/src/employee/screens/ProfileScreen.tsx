@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Perfil (artboards p2311-perfil-termos, p2311-perfil-dados e p2311-termos-leitura, aprovados 24/11), aberto pelo avatar:
 // foto, «A minha conta» (Meus dados, Esqueci o meu PIN, Política de privacidade, Termos de uso, Apagar minha conta),
 // definições, «Desconectar» e a versão. Os dados, os textos legais e o apagar a conta vêm do mesmo serviço da PWA.
@@ -70,7 +70,7 @@ export function ProfileScreen({ token, me, photo, onMeChange, onAuthError, pendi
     setError('');
     try {
       if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-        setError('Sem acesso à câmara. Permita nas definições do Android.');
+        setError('Sem acesso à câmara. Permita nas definições do telemóvel.');
         return;
       }
       const result = camera ? await ImagePicker.launchCameraAsync(PHOTO_OPTIONS) : await ImagePicker.launchImageLibraryAsync(PHOTO_OPTIONS);

@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Meu horário» (artboard V4HorarioSaldo, doc 252/253): a semana do próprio colaborador, segunda a domingo, dentro de Registos
 // (seletor «Registos | Horário»). Só leitura: o horário vem do que o RH definiu no painel (horário fixo, escala ou semana da loja),
 // com férias aprovadas, baixas e feriados. Não diz se o dia foi cumprido: isso são os Registos.

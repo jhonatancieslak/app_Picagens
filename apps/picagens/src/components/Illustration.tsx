@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Ilustração de estado (pedido enviado, em análise, aprovado, listas vazias, sem rede), doc 52 §5. Só no telemóvel:
 // o quiosque não as usa no fluxo de picar, que tem de ser instantâneo.
 import { View } from 'react-native';

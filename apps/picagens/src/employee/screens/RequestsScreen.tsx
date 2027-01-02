@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Pedidos» (artboard p2311-pedidos-v2, aprovado 24/11): cartão com os dias de férias por gozar, «Próximos» e «Passados»,
 // «Pedir férias» e «Pedir baixa» e a folha «Pedido enviado». As listas, o saldo e os dias úteis vêm do servidor (o mesmo
 // serviço da PWA). Atestado da baixa opcional (decisão de 24/11, doc 245). O calendário só serve para escolher as datas.
@@ -262,7 +262,7 @@ function NewRequest({ kind, token, data, onBack, onSent, onAuthError, avatar }: 
     setError('');
     try {
       if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-        setError('Sem acesso à câmara. Permita nas definições do Android ou escolha uma foto da galeria.');
+        setError('Sem acesso à câmara. Permita nas definições do telemóvel ou escolha uma foto da galeria.');
         return;
       }
       const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6 };

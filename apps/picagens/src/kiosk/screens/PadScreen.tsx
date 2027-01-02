@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Teclado numérico do PIN do colaborador e do código de administrador. Os algarismos nunca aparecem
 // no ecrã; sem toques durante IDLE_TIMEOUT_SECONDS volta ao início (com contagem visível).
 import { useEffect, useRef, useState } from 'react';

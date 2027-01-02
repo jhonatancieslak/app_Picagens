@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Modo quiosque da app Picagens: tablet partilhado à entrada da obra. Picagem só com PIN (sem foto nem rosto,
 // doc 166), fila offline, administração com código e estado da licença.
 // Fluxo e decisões: doc 44 §14 (UI) e doc 43 §4 (API) no repo picagens-saas-v2.

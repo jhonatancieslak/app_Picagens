@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Esqueci o meu PIN» no Perfil (artboard p2311-esqueci-pin, aprovado 25/11): código de 6 números para o email da
 // ficha → PIN novo gerado pelo servidor e mostrado uma vez. A pessoa não escolhe o PIN. O PIN anterior deixa de
 // funcionar e a sessão antiga cai: o servidor devolve uma sessão nova, que a app guarda ao fechar este ecrã.

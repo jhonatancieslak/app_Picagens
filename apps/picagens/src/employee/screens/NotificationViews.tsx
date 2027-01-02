@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Ecrãs que se abrem a partir de uma notificação (artboard p2311-notificacoes, n.º 3 a 5, aprovado 24/11): ler a mensagem do
 // RH, «Saída em falta» → «Pedir correção» (vai direto ao pedido, com o dia já escolhido) e «Confirmar registos» (semanas e
 // total). Substituem a caixa de mensagens e o cartão de correção antigos (cores antigas).

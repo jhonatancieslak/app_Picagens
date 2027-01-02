@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Quadro para assinar com o dedo (artboard «Ler e assinar com o dedo», doc 249): desenha-se num SVG e devolve-se um PNG em
 // data URL (fundo transparente), o formato que o servidor valida (app/assinatura_desenho.py). Sem bibliotecas novas: usa
 // react-native-svg, que já faz parte da app. «Limpar» apaga tudo.

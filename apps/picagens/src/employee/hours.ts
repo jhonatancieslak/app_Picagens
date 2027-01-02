@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Horas em texto: o formato do servidor («7h30») para minutos e o inverso. Fica fora dos ecrãs para o Hoje e os Registos
 // não se importarem um ao outro (ciclo de importações).
 

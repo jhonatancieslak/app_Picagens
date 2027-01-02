@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Confirmação biométrica opcional ao picar (impressão digital, rosto ou bloqueio do telemóvel). A verificação é feita pelo Android:
 // a app só recebe «confirmou» ou «não confirmou»; nenhum dado biométrico é lido, guardado ou enviado (RGPD: a Picagens não trata a biometria).
 import * as LocalAuthentication from 'expo-local-authentication';

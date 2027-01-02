@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Ícones em traço (mesmos desenhos do protótipo v4) e o visto de sucesso (Font Awesome 6 "check").
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 

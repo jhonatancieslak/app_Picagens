@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Cliente da API do colaborador (/api/v1/mobile, doc 43 §3). Mesmas regras da PWA no servidor.
 import { EMPLOYEE_API_URL, PUNCH_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from '../config';
 import { createClient } from '../http';

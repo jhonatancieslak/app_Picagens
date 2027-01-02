@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Licença suspensa, versão desatualizada e bloqueio temporário por PINs errados (artboard p2311-quiosque-tablet n.º 7).
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';

@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // "Hoje" (protótipo v6): logótipo, data · local, saudação e avatar com avisos; cartão do dia com o anel de horas
 // à volta do botão de picar, linha das picagens e o mapa centrado na sua posição (raio da obra, distância, morada).
 // A posição só é lida com este ecrã aberto (atualiza-se a cada ~20 s) e no toque de picar, nunca em segundo plano.
@@ -26,6 +26,7 @@ import { colors, fonts, painel, painelForma, punchButton, punchFooterHeight, tab
 import { BankBalance, DayPunch, Dashboard, Me, Notice, PlaceCheck, PunchPayload, PunchType, TeamRef, TomorrowShift, WeekSummary, employeeApi } from '../api';
 import { LanguageFlagButton, LanguageNotice, LanguageScreen } from './LanguageScreens';
 import { TeamHomeCards } from './TeamHomeCards';
+import { placeLine } from '../placeText';
 import { FIX_ERROR_MESSAGES, Fix, addressOf, isFreshFix, readPosition, watchPosition } from '../location';
 import { enqueueEmployeePunch } from '../queue';
 import { CorrectionCard } from './RecordsScreen';
@@ -309,10 +310,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
   const progress = week?.carga_texto ? Math.min(parseHours(week.total_texto) / (parseHours(week.carga_texto) || 1), 1) : null;
   const where: { text: string; warn: boolean } = fixError && fixError !== 'denied' && fixError !== 'disabled'
     ? { text: FIX_ERROR_MESSAGES[fixError], warn: true }
-    : place?.dentro === true ? { text: `No raio do posto${place.distancia !== undefined ? ` · ${distanceLabel(place.distancia)}` : ''}`, warn: false }
-    : place?.dentro === false ? { text: `Está a ${distanceLabel(place.distancia ?? 0)} do local`, warn: true }
-    : placeUnreachable ? { text: 'Sem ligação para confirmar o local', warn: true }
-    : { text: 'A confirmar a sua posição…', warn: false };
+    : placeLine(place, placeUnreachable, distanceLabel);
 
   return (
     <View style={{ flex: 1, backgroundColor: painel.papel }}>

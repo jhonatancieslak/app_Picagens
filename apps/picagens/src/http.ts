@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Pedidos JSON às APIs do Picagens (quiosque e colaborador). Sem rede → NetworkError (a picagem vai para a
 // fila); resposta de erro do servidor → ApiError com o código HTTP e a mensagem já em português.
 import * as Application from 'expo-application';

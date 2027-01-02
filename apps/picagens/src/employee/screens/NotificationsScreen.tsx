@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Separador «Notificações» (artboards p2311-notificacoes e p2311-skeleton-notificacoes, aprovados 24/11): «Por resolver»
 // (documentos e contratos por assinar, saída em falta, registos por confirmar, mensagens do RH) e «Anteriores». Os
 // itens vêm do servidor, do mesmo serviço da PWA; cada um diz para onde leva (`destino`) e o ecrã só navega.

@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Hoje» do chefe (artboard AppChefeHoje, 24/11): a equipa agora, os alertas de hoje e «Precisa de si», por baixo do que o
 // colaborador já vê. Dados de outras pessoas só com a prova do PIN válida (a mesma do separador Equipa): sem ela, um
 // atalho para Equipa pede o PIN. Só presença e contagens, nunca saldos nem GPS.

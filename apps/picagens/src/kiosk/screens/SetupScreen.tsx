@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Ligar o tablet (doc 49 §9): chave de ativação criada no painel (Picagem e app, ex-Gestão do App › Computadores e tablets),
 // escrita, colada ou lida pelo QR. Passos: 1 Chave → 2 Confirmar (empresa e local, sem gastar a chave) →
 // 3 Ativar. A câmara só se pede ao carregar em «Ler QR do painel» (nunca na ativação). No canto, "Sou colaborador" volta à entrada do telemóvel.

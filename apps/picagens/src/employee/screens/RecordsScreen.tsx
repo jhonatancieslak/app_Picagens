@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // "Registos" (protótipo v6): semana atual com o total e uma barra por dia (cheia = 8 h, âmbar = dia sem saída),
 // depois os dias do mês com as horas ou o que falta corrigir. Mês anterior/seguinte em baixo. Tocar num dia abre o
 // pedido de correção (2.3.0: na 2.2.0 o "Corrigir" não fazia nada, doc 53 §3); o gestor aprova no painel.

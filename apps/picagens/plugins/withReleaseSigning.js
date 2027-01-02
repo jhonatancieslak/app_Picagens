@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Assinatura do build de release com a chave de envio da Play (Play App Signing guarda a chave final).
 // Caminho, alias e senhas vêm do ambiente na altura do build — nunca ficam no repositório:
 //   PICAGENS_UPLOAD_STORE_FILE, PICAGENS_UPLOAD_KEY_ALIAS, PICAGENS_UPLOAD_STORE_PASSWORD, PICAGENS_UPLOAD_KEY_PASSWORD

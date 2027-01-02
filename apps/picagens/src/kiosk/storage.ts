@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Token do tablet e preferências do ecrã no armazenamento seguro do Android (Keystore).
 import * as SecureStore from 'expo-secure-store';
 

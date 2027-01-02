@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Cliente da API do quiosque (/api/quiosque/v1). Erros: ver ../http.ts. Sem foto nem rosto desde 18/11/2026 (doc 166).
 import { KIOSK_API_URL } from '../config';
 import { ApiError, NetworkError, appVersion, createClient } from '../http';

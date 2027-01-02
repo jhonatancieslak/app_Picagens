@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Feriados nacionais obrigatórios de Portugal (art. 234.º do Código do Trabalho), para o calendário de Pedidos e
 // para contar dias úteis. O Carnaval e os feriados municipais não entram (dependem da empresa e do concelho).
 

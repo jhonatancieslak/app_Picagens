@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Botão de picar do Hoje (doc 252, artboards V4PicarToque e V4EstadosPicar): um toque grande, sempre no mesmo sítio e com a mesma
 // altura. Depois do toque corre uma contagem de PUNCH_UNDO_SECONDS com «Desfazer»; só no fim a picagem sai. O servidor não anula
 // picagens (registo legal, art. 202.º do CT), por isso o «Desfazer» é só aqui, antes de enviar. Só mudam o texto, o ícone e a cor.

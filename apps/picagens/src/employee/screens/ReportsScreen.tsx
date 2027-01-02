@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // «Relatórios» do colaborador (artboard p2311-relatorio-v2, 6 estados): escolher o relatório e o período, a gerar, sucesso,
 // erro e o relatório aberto. O servidor monta os dados e o PDF (o mesmo serviço da PWA); a app descarrega o PDF com a
 // sessão e entrega-o ao sistema para guardar ou imprimir. Sem localização.

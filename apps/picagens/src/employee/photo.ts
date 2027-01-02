@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Foto do certificado de baixa: reduzida (lado maior 1600 px) e enviada em JPEG base64 no JSON, como a foto de perfil.
 // O envio multipart da 2.2.0/2.3.0 falhava no Android antes de chegar ao servidor ("Sem rede", doc 53 §7).
 import { File } from 'expo-file-system';

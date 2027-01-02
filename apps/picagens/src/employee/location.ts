@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Posição lida em Hoje e no momento de picar (nunca em segundo plano): com a app aberta em Hoje atualiza-se a cada
 // ~20 s (watchPosition) para o mapa mostrar onde a pessoa está (2.3.0, doc 49 §14). O servidor recusa posições com
 // mais de 120 s ou pior do que ±1000 m quando a empresa bloqueia fora do local (picagem_service.py). `mocked` vem
@@ -84,7 +84,7 @@ export async function addressOf(fix: Fix): Promise<string | null> {
 }
 
 export const FIX_ERROR_MESSAGES: Record<'denied' | 'disabled' | 'unavailable', string> = {
-  denied: 'A localização está bloqueada para a Picagens. Permita nas definições do Android.',
+  denied: 'A localização está bloqueada para a Picagens. Permita nas definições do telemóvel.',
   disabled: 'A localização do telemóvel está desligada. Ligue-a e tente de novo.',
   unavailable: 'Não foi possível obter a posição. Vá para um sítio aberto e tente de novo.',
 };

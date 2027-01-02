@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Peças comuns (desenhadas para o quiosque). Medidas em percentagem da largura (vw), como no protótipo, para o mesmo
 // desenho servir tablets de 8" a 13".
 import { ReactNode } from 'react';

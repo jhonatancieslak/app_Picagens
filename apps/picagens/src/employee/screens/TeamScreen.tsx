@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // "Equipa" (2.4.0, doc 62, protótipo v7): separador só para chefes de equipa, o mesmo da PWA. Pede o PIN antes de
 // mostrar dados de outras pessoas (prova válida 12 h, só em memória); depois Hoje · Picagens · Faltas · Pedidos · Mapa
 // (Picagens = 2.7.0, canvas 45: corrigir hora errada ou entrada/saída trocada numa picagem que existe).

@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Valores fixos da app Picagens (modos colaborador e quiosque). APIs no doc 43 §3 e §4 (repo picagens-saas-v2).
 
 export const KIOSK_API_URL = 'https://picagens.pt/app/api/quiosque/v1';

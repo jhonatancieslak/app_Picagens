@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Ilustrações "RH" (Envato, pasta Drive "elementos", doc 52 §5), convertidas para react-native-svg: estilos CSS passados a
 // atributos, camadas escondidas removidas, verde menta → verde da marca e fundo creme → fundo da app. Gerado por script.
 /* eslint-disable max-len */

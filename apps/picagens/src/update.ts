@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Aviso de versão nova enquanto a app é distribuída por APK (fora da Google Play): o servidor diz qual é a versão
 // mais recente e o link; a app compara com a instalada. O APK novo instala-se por cima (mesma chave de assinatura).
 import { appVersion } from './http';

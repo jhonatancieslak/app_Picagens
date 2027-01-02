@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Folha de resultado, única para a app toda (artboard p2311-resultado-picar, aprovado 24/11): sucesso, erro e «sem rede:
 // fica guardada». Sobe de baixo, com puxador, ícone de 60 px, título, texto e botão verde. Cores só dos tokens.
 import { useEffect, useRef } from 'react';

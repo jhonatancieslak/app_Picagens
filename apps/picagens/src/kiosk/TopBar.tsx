@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Barra de topo em faixa escura (artboard p2311-quiosque-tablet, aprovado 24/11): logótipo Picagens, empresa e local,
 // estado da rede e acesso ao admin.
 import { Pressable, Text, View } from 'react-native';

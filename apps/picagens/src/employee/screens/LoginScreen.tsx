@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Entrada do colaborador (protótipo v6, doc 49): boas-vindas → código da empresa (6 células + teclado do ecrã)
 // → empresa encontrada + NIF + PIN + "Manter sessão". Alternativa: o link de acesso do email (abre a app sozinho;
 // senão cola-se aqui). No canto, "Quiosque" pergunta antes de passar este aparelho a tablet da empresa.

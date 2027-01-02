@@ -1,4 +1,4 @@
-// Desenvolvimento: Cieslak Sistemas, jhonatan.cieslak94@gmail.com, +351 935 834 214
+// Desenvolvimento: Cieslak Sistemas, +351 935 834 214
 // Skeleton único da app (artboards p2311-hoje-skeleton e p2311-skeleton-*, aprovados 24/11): blocos cinzentos com brilho
 // suave enquanto os dados chegam. O brilho fica parado com «reduzir movimento» ativo no telemóvel. Só tokens.
 import { useEffect, useRef, useState } from 'react';
