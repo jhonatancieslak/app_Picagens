@@ -362,7 +362,7 @@ export function TodayScreen({ token, me, dashboard, online, pending, notices, ur
           </View>
         ) : (
           // O mapa grande saiu do Hoje: uma linha com o local e «Ver mapa» (o mapa abre numa folha).
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: painelForma.cartao, borderWidth: 1, borderColor: painel.linha, backgroundColor: where.warn ? painel.faltaFundo : painel.superficie }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 8, paddingHorizontal: 14, borderRadius: painelForma.cartao, borderWidth: 1, borderColor: painel.linha, backgroundColor: where.warn ? painel.faltaFundo : painel.superficie }}>
             <PinIcon size={20} color={where.warn ? colors.warnInk : colors.okInk} />
             <Text style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: where.warn ? colors.warnInk : painel.texto }}>{where.text}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel={t('Ver mapa')} onPress={() => setMapOpen(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
